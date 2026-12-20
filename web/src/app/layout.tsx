@@ -1,14 +1,15 @@
 import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
 
+import { Footer, Navbar } from '@/components/layout';
 import { AppProviders } from '@/providers/app-providers';
 
 import './globals.css';
 
 export const metadata: Metadata = {
   title: {
-    default: 'CaterPro',
-    template: '%s | CaterPro',
+    default: 'Feastify',
+    template: '%s | Feastify',
   },
   description: 'Catering service management platform',
 };
@@ -16,8 +17,14 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: Readonly<{ children: ReactNode }>) {
   return (
     <html lang="en">
-      <body className="min-h-screen bg-slate-50 text-slate-900 antialiased">
-        <AppProviders>{children}</AppProviders>
+      <body className="min-h-screen bg-[#F3E9DC] text-[#493B38] antialiased">
+        <AppProviders>
+          <div className="flex min-h-screen flex-col">
+            <Navbar />
+            <div className="flex-1">{children}</div>
+            <Footer />
+          </div>
+        </AppProviders>
       </body>
     </html>
   );

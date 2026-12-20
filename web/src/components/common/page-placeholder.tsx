@@ -10,7 +10,7 @@ interface PagePlaceholderProps {
 export function PagePlaceholder({
   title,
   description,
-  area = 'CaterPro',
+  area = 'Feastify',
   actions,
 }: PagePlaceholderProps) {
   return (

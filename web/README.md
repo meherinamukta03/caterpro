@@ -1,8 +1,8 @@
-# CaterPro Web
+# Feastify Web
 
 > **Status: Frontend architecture scaffold.** Routes, boundaries, types, and configuration placeholders are present, but no application features are implemented yet.
 
-This directory contains the planned Next.js App Router client for the CaterPro catering service management platform.
+This directory contains the planned Next.js App Router client for the Feastify catering service management platform.
 
 ## Architecture boundaries
 
@@ -28,7 +28,7 @@ This directory contains the planned Next.js App Router client for the CaterPro c
 - Managers cannot manually mark payments as paid.
 - Booking status and payment status are separate concepts and separate constants.
 - Package discovery supports search, category filtering, price filtering, sorting, and pagination.
-- Reviews, notifications, analytics/charts, the CaterPro Assistant AI chatbot, Better Auth, and role-based access have dedicated feature boundaries.
+- Reviews, notifications, analytics/charts, the Feastify Assistant AI chatbot, Better Auth, and role-based access have dedicated feature boundaries.
 
 ## Local setup (for future implementation)
 

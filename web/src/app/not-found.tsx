@@ -7,7 +7,7 @@ export default function NotFound() {
         <p className="text-xs font-semibold uppercase tracking-[0.18em] text-emerald-700">404</p>
         <h1 className="mt-3 text-2xl font-semibold text-slate-950">Page not found</h1>
         <p className="mt-3 text-sm text-slate-600">
-          The requested CaterPro page does not exist or is unavailable.
+          The requested Feastify page does not exist or is unavailable.
         </p>
         <Link
           href="/"
