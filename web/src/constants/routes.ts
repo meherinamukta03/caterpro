@@ -5,6 +5,12 @@ export const PUBLIC_ROUTES = {
   CONTACT: '/contact',
 } as const;
 
+export const API_ROUTES = {
+  PACKAGES: '/packages',
+  FEATURED_PACKAGES: '/packages/featured',
+  CATEGORIES: '/categories',
+} as const;
+
 export const AUTH_ROUTES = {
   LOGIN: '/login',
   REGISTER: '/register',

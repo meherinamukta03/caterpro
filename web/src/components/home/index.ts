@@ -1,2 +1,2 @@
 // Public home page presentation components.
-export {};
+export { HeroBanner } from './HeroBanner';

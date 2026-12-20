@@ -1,2 +1,2 @@
 // Cross-feature package presentation components.
-export {};
+export { FeaturedPackages } from './FeaturedPackages';

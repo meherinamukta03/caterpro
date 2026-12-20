@@ -20,3 +20,25 @@ export interface Paginated<T> {
   hasNext: boolean;
   hasPrev: boolean;
 }
+
+export type PackageSort = 'newest' | 'price_asc' | 'price_desc' | 'name_asc';
+
+export interface PackageSummary {
+  id: string;
+  name: string;
+  slug: string;
+  summary: string;
+  pricePerPerson: number;
+  currency: string;
+  minGuests: number;
+  categoryName: string;
+  imageUrl: string | null;
+  imageAlt: string | null;
+  isFeatured: boolean;
+}
+
+export interface PublicCategory {
+  id: string;
+  name: string;
+  slug: string;
+}
