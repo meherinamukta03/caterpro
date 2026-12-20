@@ -21,6 +21,22 @@ export interface Paginated<T> {
   hasPrev: boolean;
 }
 
+export interface PaginationMeta {
+  page: number;
+  limit: number;
+  total: number;
+  totalPages: number;
+  hasNext: boolean;
+  hasPrev: boolean;
+}
+
+export interface ApiSuccessEnvelope<T> {
+  success: true;
+  message: string;
+  data: T;
+  meta?: PaginationMeta;
+}
+
 export type PackageSort = 'newest' | 'price_asc' | 'price_desc' | 'name_asc';
 
 export interface PackageSummary {
@@ -31,10 +47,23 @@ export interface PackageSummary {
   pricePerPerson: number;
   currency: string;
   minGuests: number;
+  maxGuests?: number;
   categoryName: string;
   imageUrl: string | null;
   imageAlt: string | null;
   isFeatured: boolean;
+}
+
+export interface PackageListQueryParams {
+  search?: string;
+  category?: string;
+  minPrice?: number;
+  maxPrice?: number;
+  guestCount?: number;
+  featured?: boolean;
+  sort?: PackageSort;
+  page?: number;
+  limit?: number;
 }
 
 export interface PublicCategory {
