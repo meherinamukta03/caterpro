@@ -1,50 +1,41 @@
 import 'dotenv/config';
 
-function readString(name: string, fallback?: string): string | undefined {
-  const value = process.env[name];
-  return value === undefined || value === '' ? fallback : value;
+import { z } from 'zod';
+
+const envSchema = z.object({
+  NODE_ENV: z.enum(['development', 'production', 'test']).default('development'),
+  PORT: z.coerce.number().int().positive().max(65535).default(5000),
+  CLIENT_URL: z.string().url().default('http://localhost:3000'),
+  MONGODB_URI: z.string().trim().optional(),
+  DATABASE_NAME: z.string().trim().min(1).default('feastify'),
+});
+
+export interface Env {
+  nodeEnv: 'development' | 'production' | 'test';
+  port: number;
+  clientUrl: string;
+  mongoUri?: string;
+  mongoDbName: string;
 }
 
-function readNumber(name: string, fallback: number): number {
-  const raw = readString(name);
-  if (raw === undefined) return fallback;
+export function parseEnv(source: NodeJS.ProcessEnv = process.env): Env {
+  const result = envSchema.safeParse(source);
 
-  const parsed = Number(raw);
-  return Number.isFinite(parsed) ? parsed : fallback;
+  if (!result.success) {
+    const issues = result.error.issues
+      .map((issue) => `${issue.path.join('.') || 'env'}: ${issue.message}`)
+      .join('\n');
+
+    throw new Error(`Invalid environment configuration:\n${issues}`);
+  }
+
+  return {
+    nodeEnv: result.data.NODE_ENV,
+    port: result.data.PORT,
+    clientUrl: result.data.CLIENT_URL,
+    mongoUri: result.data.MONGODB_URI || undefined,
+    mongoDbName: result.data.DATABASE_NAME,
+  };
 }
 
-function readList(name: string): string[] {
-  return (readString(name) ?? '')
-    .split(',')
-    .map((entry) => entry.trim())
-    .filter(Boolean);
-}
-
-export const env = {
-  nodeEnv: readString('NODE_ENV', 'development') as 'development' | 'production' | 'test',
-  port: readNumber('PORT', 4000),
-
-  mongoUri: readString('MONGODB_URI'),
-  mongoDbName: readString('MONGODB_DB_NAME', 'caterpro'),
-
-  betterAuthUrl: readString('BETTER_AUTH_URL'),
-  betterAuthSecret: readString('BETTER_AUTH_SECRET'),
-  corsOrigins: readList('CORS_ORIGIN'),
-
-  defaultCurrency: readString('DEFAULT_CURRENCY', 'BDT'),
-  logLevel: readString('LOG_LEVEL', 'info'),
-
-  paymentProvider: readString('PAYMENT_PROVIDER'),
-  paymentApiKey: readString('PAYMENT_API_KEY'),
-  paymentWebhookSecret: readString('PAYMENT_WEBHOOK_SECRET'),
-
-  aiProvider: readString('AI_PROVIDER'),
-  aiApiKey: readString('AI_API_KEY'),
-  aiModel: readString('AI_MODEL'),
-  aiTimeoutMs: readNumber('AI_TIMEOUT_MS', 15000),
-
-  rateLimitWindowMs: readNumber('RATE_LIMIT_WINDOW_MS', 900000),
-  rateLimitMax: readNumber('RATE_LIMIT_MAX', 100),
-  uploadDir: readString('UPLOAD_DIR', './uploads'),
-  maxUploadMb: readNumber('MAX_UPLOAD_MB', 5),
-} as const;
+export const env = parseEnv();

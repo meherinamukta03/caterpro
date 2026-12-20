@@ -1,4 +1,7 @@
 import { Router } from 'express';
 
-// Module router. Endpoints are intentionally not registered yet.
+import { categoryController } from './category.controller.js';
+
 export const categoryRoutes = Router();
+
+categoryRoutes.get('/', categoryController.listPublic);

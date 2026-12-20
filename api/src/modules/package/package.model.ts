@@ -1,5 +1,7 @@
 import { Schema, model } from 'mongoose';
 
+import type { PackageApprovalStatus } from './package.interface.js';
+
 const menuItemSchema = new Schema(
   {
     name: { type: String, required: true },
@@ -61,12 +63,33 @@ const packageSchema = new Schema(
       average: { type: Number, default: 0 },
       count: { type: Number, default: 0 },
     },
+    approvalStatus: {
+      type: String,
+      enum: ['PENDING', 'APPROVED', 'REJECTED'] satisfies PackageApprovalStatus[],
+      default: 'PENDING',
+    },
+    isFeatured: { type: Boolean, default: false },
+    featuredRank: { type: Number, default: 0 },
     createdBy: { type: Schema.Types.ObjectId, ref: 'User', required: true },
     deletedAt: { type: Date, default: null },
   },
   { timestamps: true },
 );
 
+packageSchema.index({
+  isFeatured: 1,
+  approvalStatus: 1,
+  'availability.isActive': 1,
+  deletedAt: 1,
+  featuredRank: -1,
+  createdAt: -1,
+});
+packageSchema.index({
+  approvalStatus: 1,
+  'availability.isActive': 1,
+  deletedAt: 1,
+  createdAt: -1,
+});
 packageSchema.index({ categoryId: 1, 'availability.isActive': 1, deletedAt: 1 });
 packageSchema.index({ basePriceMinor: 1 });
 packageSchema.index({ tags: 1 });

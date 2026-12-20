@@ -1,6 +1,6 @@
 import type { ErrorRequestHandler } from 'express';
 
-import { sendError } from '../utils/response';
+import { sendError } from '../utils/response.js';
 
 interface AppError extends Error {
   status?: number;

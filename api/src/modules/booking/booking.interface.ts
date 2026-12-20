@@ -1,5 +1,5 @@
-import type { BookingStatus } from '../../constants/booking-status';
-import type { PaymentStatus } from '../../constants/payment-status';
+import type { BookingStatus } from '../../constants/booking-status.js';
+import type { PaymentStatus } from '../../constants/payment-status.js';
 
 export interface BookingEventRecord {
   name: string;

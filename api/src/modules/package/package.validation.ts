@@ -40,16 +40,43 @@ export const createPackageSchema = z.object({
 
 export const updatePackageSchema = createPackageSchema.partial();
 
-export const packageFilterSchema = z.object({
-  q: z.string().optional(),
-  categoryId: z.string().optional(),
-  minPriceMinor: z.coerce.number().int().nonnegative().optional(),
-  maxPriceMinor: z.coerce.number().int().nonnegative().optional(),
-  sort: z.enum(['newest', 'price_asc', 'price_desc', 'rating']).optional(),
-  page: z.coerce.number().int().positive().optional(),
-  limit: z.coerce.number().int().positive().max(100).optional(),
-});
+const optionalText = z
+  .string()
+  .trim()
+  .max(120)
+  .optional()
+  .transform((value) => (value ? value : undefined));
+
+const optionalNumber = z.preprocess(
+  (value) => (value === '' ? undefined : value),
+  z.coerce.number().finite().nonnegative().optional(),
+);
+
+const optionalPositiveInteger = z.preprocess(
+  (value) => (value === '' ? undefined : value),
+  z.coerce.number().int().positive().optional(),
+);
+
+export const packageQuerySchema = z
+  .object({
+    search: optionalText,
+    category: optionalText,
+    minPrice: optionalNumber,
+    maxPrice: optionalNumber,
+    guestCount: optionalPositiveInteger,
+    featured: z
+      .enum(['true', 'false'])
+      .transform((value) => value === 'true')
+      .optional(),
+    sort: z.enum(['newest', 'price_asc', 'price_desc', 'name_asc']).default('newest'),
+    page: z.coerce.number().int().positive().default(1),
+    limit: z.coerce.number().int().positive().max(50).default(9),
+  })
+  .refine((value) => value.minPrice === undefined || value.maxPrice === undefined || value.minPrice <= value.maxPrice, {
+    message: 'minPrice cannot be greater than maxPrice',
+    path: ['minPrice'],
+  });
 
 export type CreatePackageInput = z.infer<typeof createPackageSchema>;
 export type UpdatePackageInput = z.infer<typeof updatePackageSchema>;
-export type PackageFilterInput = z.infer<typeof packageFilterSchema>;
+export type PackageQueryInput = z.infer<typeof packageQuerySchema>;

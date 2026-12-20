@@ -1,6 +1,6 @@
 import type { Response } from 'express';
 
-import type { ErrorEnvelope, SuccessEnvelope } from '../types';
+import type { ErrorEnvelope, SuccessEnvelope } from '../types/index.js';
 
 interface SuccessOptions<T> {
   message?: string;

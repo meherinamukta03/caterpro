@@ -1,4 +1,4 @@
-import type { PaymentStatus } from '../../constants/payment-status';
+import type { PaymentStatus } from '../../constants/payment-status.js';
 
 export interface PaymentRecord {
   id: string;

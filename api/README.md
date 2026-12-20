@@ -1,27 +1,31 @@
-# CaterPro API
+# Feastify API
 
-> **Status: Backend architecture scaffold.** Configuration, module boundaries, middleware, shared types, and model/interface contracts are present. No business logic or API endpoints have been implemented.
+> **Status: Step 1 foundation.** Express + TypeScript application setup, validated environment configuration, health check, and graceful server lifecycle are in place. Authentication, database integration, and business modules are intentionally deferred.
 
-This directory contains the planned Express + TypeScript backend for the CaterPro catering service management platform.
+## Current scope
+
+- Node.js 20+ with Express and TypeScript in ESM mode.
+- Zod-validated environment configuration in `src/config/env.ts`.
+- Centralized middleware and route registration in `src/app.ts`.
+- Basic `GET /health` endpoint.
+- Graceful startup and shutdown handling in `src/server.ts`.
+- No MongoDB connection.
+- No authentication implementation.
+- No business module endpoints.
 
 ## Architecture
 
-- `src/config/`: environment, database, auth, and payment configuration.
-- `src/modules/`: domain modules with separate route, controller, service, validation, interface, and model files.
+- `src/config/`: environment, auth, and payment configuration.
+- `src/modules/`: domain module contracts only.
 - `src/middleware/`: shared HTTP middleware.
 - `src/services/`: cross-module service placeholders.
 - `src/utils/`: reusable helpers.
 - `src/types/`: shared TypeScript types.
 - `src/constants/`: roles, routes, and status constants.
-- `src/routes/index.ts`: module route registration.
+- `src/routes/index.ts`: planned module route registration.
+- `src/routes/health.route.ts`: health check route.
 - `src/app.ts`: Express application assembly.
 - `src/server.ts`: HTTP server entry point.
-
-## Module inventory
-
-`auth`, `user`, `manager`, `package`, `category`, `booking`, `payment`, `review`, `analytics`, `ai`.
-
-There is no separate menu module. Menu items are embedded in the package model.
 
 ## Scripts
 
@@ -29,12 +33,13 @@ There is no separate menu module. Menu items are embedded in the package model.
 npm install
 cp .env.example .env
 npm run dev
+npm run typecheck
 npm run build
 npm start
 ```
 
-Do not commit `.env` or any secret value.
+Fill in `.env` with local values before running the server. Never commit secrets.
 
-## Implementation boundary
+## Next step
 
-Route modules are intentionally empty. Controllers and services define contracts only. No endpoint handlers, provider calls, state transitions, or domain workflows exist yet.
+Step 2 will add MongoDB connection and database integration. Do not implement authentication or business workflows as part of Step 1.

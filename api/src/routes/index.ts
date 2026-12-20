@@ -1,15 +1,15 @@
 import { Router } from 'express';
 
-import { aiRoutes } from '../modules/ai/ai.route';
-import { analyticsRoutes } from '../modules/analytics/analytics.route';
-import { authRoutes } from '../modules/auth/auth.route';
-import { bookingRoutes } from '../modules/booking/booking.route';
-import { categoryRoutes } from '../modules/category/category.route';
-import { managerRoutes } from '../modules/manager/manager.route';
-import { packageRoutes } from '../modules/package/package.route';
-import { paymentRoutes } from '../modules/payment/payment.route';
-import { reviewRoutes } from '../modules/review/review.route';
-import { userRoutes } from '../modules/user/user.route';
+import { aiRoutes } from '../modules/ai/ai.route.js';
+import { analyticsRoutes } from '../modules/analytics/analytics.route.js';
+import { authRoutes } from '../modules/auth/auth.route.js';
+import { bookingRoutes } from '../modules/booking/booking.route.js';
+import { categoryRoutes } from '../modules/category/category.route.js';
+import { managerRoutes } from '../modules/manager/manager.route.js';
+import { packageRoutes } from '../modules/package/package.route.js';
+import { paymentRoutes } from '../modules/payment/payment.route.js';
+import { reviewRoutes } from '../modules/review/review.route.js';
+import { userRoutes } from '../modules/user/user.route.js';
 
 export const routes = Router();
 

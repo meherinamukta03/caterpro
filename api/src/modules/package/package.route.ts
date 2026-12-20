@@ -1,4 +1,8 @@
 import { Router } from 'express';
 
-// Module router. Endpoints are intentionally not registered yet.
+import { packageController } from './package.controller.js';
+
 export const packageRoutes = Router();
+
+packageRoutes.get('/', packageController.list);
+packageRoutes.get('/featured', packageController.featured);
