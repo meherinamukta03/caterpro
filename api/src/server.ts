@@ -1,8 +1,8 @@
 import { createApp } from './app.js';
 import { env } from './config/env.js';
 
-function start(): void {
-  const app = createApp();
+async function start(): Promise<void> {
+  const app = await createApp();
 
   const server = app.listen(env.port, () => {
     console.log(`Feastify API listening on port ${env.port}`);
@@ -19,9 +19,7 @@ function start(): void {
   });
 }
 
-try {
-  start();
-} catch (error) {
+start().catch((error: unknown) => {
   console.error('Failed to start Feastify API', error);
   process.exitCode = 1;
-}
+});

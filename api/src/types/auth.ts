@@ -4,4 +4,5 @@ export interface Principal {
   id: string;
   role: Role;
   sessionId?: string;
+  email?: string;
 }
