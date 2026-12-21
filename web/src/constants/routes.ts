@@ -11,6 +11,12 @@ export const API_ROUTES = {
   CATEGORIES: '/categories',
 } as const;
 
+// Booking flow. `NEW` renders the booking details page where a customer
+// reviews a package and enters their event information.
+export const BOOKING_ROUTES = {
+  NEW: '/bookings/new',
+} as const;
+
 export const AUTH_ROUTES = {
   LOGIN: '/login',
   REGISTER: '/register',

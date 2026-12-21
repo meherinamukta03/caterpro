@@ -1,17 +1,29 @@
-import { PagePlaceholder } from '@/components/common/page-placeholder';
+import type { Metadata } from 'next';
+import { notFound } from 'next/navigation';
 
-export default async function PackageDetailPage({
-  params,
-}: {
+import { getPackageDetail, PackageDetail } from '@/components/packages';
+
+interface PackageDetailPageProps {
   params: Promise<{ id: string }>;
-}) {
+}
+
+export async function generateMetadata({ params }: PackageDetailPageProps): Promise<Metadata> {
+  const { id } = await params;
+  if (!id) return { title: 'Package Details' };
+
+  const pkg = await getPackageDetail(id);
+  return {
+    title: pkg.name,
+    description: pkg.summary,
+  };
+}
+
+export default async function PackageDetailPage({ params }: PackageDetailPageProps) {
   const { id } = await params;
 
-  return (
-    <PagePlaceholder
-      title="Package details"
-      description={`Detail view for package ${id} will be implemented here.`}
-      area="Public catalog"
-    />
-  );
+  if (!id) notFound();
+
+  const pkg = await getPackageDetail(id);
+
+  return <PackageDetail pkg={pkg} />;
 }
