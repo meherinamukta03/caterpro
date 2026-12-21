@@ -1,9 +1,13 @@
 import { createAuthClient } from 'better-auth/react';
 
-import { getAppUrl } from './env';
+import { getApiBaseUrl } from './env';
+
+function getAuthUrl(): string {
+  return getApiBaseUrl().replace(/\/api\/?$/, '');
+}
 
 export const authClient = createAuthClient({
-  baseURL: getAppUrl(),
+  baseURL: getAuthUrl(),
 });
 
 export const { signIn, signUp, signOut, useSession } = authClient;

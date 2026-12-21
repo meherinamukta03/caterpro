@@ -9,6 +9,7 @@ export const API_ROUTES = {
   PACKAGES: '/packages',
   FEATURED_PACKAGES: '/packages/featured',
   CATEGORIES: '/categories',
+  CONTACT: '/contact',
 } as const;
 
 // Booking flow. `NEW` renders the booking details page where a customer

@@ -71,3 +71,17 @@ export interface PublicCategory {
   name: string;
   slug: string;
 }
+
+export interface ContactMessageInput {
+  name: string;
+  email: string;
+  phone?: string;
+  subject: string;
+  message: string;
+}
+
+/** Only non-sensitive identifiers are returned after a successful submission. */
+export interface ContactSubmissionResult {
+  id: string;
+  submittedAt: string;
+}
