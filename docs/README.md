@@ -1,17 +1,17 @@
 ---
-title: CaterPro Technical Documentation Index
+title: Feastify Technical Documentation Index
 status: Design Specification
 scope: Planned
 last_reviewed: 2026-12-19
 ---
 
-# CaterPro Technical Documentation
+# Feastify Technical Documentation
 
 > **Status: Design Specification — Planned.** The `caterpro` repository currently contains no application source code. Every document in this directory describes the *intended* design. Nothing here should be read as a description of implemented behavior.
 
 ## Purpose of this documentation
 
-This directory is the primary technical blueprint for CaterPro. It defines the product scope, architecture, module boundaries, API contracts, database schemas, security model, workflows, and development conventions that future implementation must follow.
+This directory is the primary technical blueprint for Feastify. It defines the product scope, architecture, module boundaries, API contracts, database schemas, security model, workflows, and development conventions that future implementation must follow.
 
 Source code does not exist yet, so this documentation is the initial source of truth. When implementation begins, code becomes authoritative and these documents must be updated in the same change that alters the design.
 
@@ -29,7 +29,7 @@ Source code does not exist yet, so this documentation is the initial source of t
 
 The official assignment brief is **not present** in the workspace. The scope below is derived from the requested documentation areas and a conventional catering-service domain model. Items marked *Assumption* must be confirmed against the official brief before implementation.
 
-1. CaterPro is a web-based catering marketplace connecting customers with a catering operator.
+1. Feastify is a web-based catering marketplace connecting customers with a catering operator.
 2. Three roles are required: `CUSTOMER`, `MANAGER`, and `ADMIN`.
 3. The system supports package browsing, booking, payment, management dashboards, and an AI assistant.
 4. The backend is a Node.js/Express modular monolith with MongoDB; the frontend is Next.js with TypeScript.

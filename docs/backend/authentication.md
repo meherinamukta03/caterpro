@@ -31,8 +31,8 @@ Algorithm choice (HS256 vs RS256) is a **Design Decision pending**; token valida
   "role": "CUSTOMER",
   "sid": "<sessionId>",
   "jti": "<tokenId>",
-  "iss": "caterpro-api",
-  "aud": "caterpro-web",
+  "iss": "feastify-api",
+  "aud": "feastify-web",
   "iat": 1766150400,
   "exp": 1766151300
 }

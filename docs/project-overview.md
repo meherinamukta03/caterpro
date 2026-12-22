@@ -7,17 +7,17 @@ last_reviewed: 2026-12-19
 
 # Project Overview
 
-> **Status: Design Specification — Planned.** CaterPro has no application source code yet. All capabilities below are planned, not implemented.
+> **Status: Design Specification — Planned.** Feastify has no application source code yet. All capabilities below are planned, not implemented.
 
 ## 1. Document purpose
 
-This document defines what CaterPro is intended to be, who it serves, what it should do, and which technologies are proposed to deliver it. It is the entry point for anyone joining the project.
+This document defines what Feastify is intended to be, who it serves, what it should do, and which technologies are proposed to deliver it. It is the entry point for anyone joining the project.
 
 ## 2. Product purpose
 
-CaterPro is planned as a web platform for managing catering services end to end: discovering catering packages, placing and tracking bookings, paying for services, and giving staff operational tools to manage catalog, schedule, and revenue.
+Feastify is planned as a web platform for managing catering services end to end: discovering catering packages, placing and tracking bookings, paying for services, and giving staff operational tools to manage catalog, schedule, and revenue.
 
-**Problem statement (Assumption):** Customers currently arrange catering through scattered manual communication, making it hard to compare packages, confirm dates, track payment, and manage changes. CaterPro is intended to centralize this workflow.
+**Problem statement (Assumption):** Customers currently arrange catering through scattered manual communication, making it hard to compare packages, confirm dates, track payment, and manage changes. Feastify is intended to centralize this workflow.
 
 ## 3. Objectives
 
@@ -153,7 +153,7 @@ The official assignment brief is **Unknown / Unavailable** in this workspace. Th
 ## 10. Explicitly out of scope (planned)
 
 - Native mobile applications.
-- Multi-vendor marketplace: CaterPro models a single operator with staff roles.
+- Multi-vendor marketplace: Feastify models a single operator with staff roles.
 - Inventory and procurement beyond package inclusions.
 - Offline-first client behavior.
 - Email/SMS template authoring UI; provider templates are configuration.

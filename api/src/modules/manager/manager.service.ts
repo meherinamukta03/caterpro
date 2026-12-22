@@ -5,51 +5,32 @@ import { AppError } from '../../utils/app-error.js';
 import { BookingModel } from '../booking/booking.model.js';
 import { PackageModel } from '../package/package.model.js';
 import { PaymentModel } from '../payment/payment.model.js';
+import { countCompletedBookingsAwaitingPayment, getCompletedBookingsAwaitingPayment, getMonthlyVerifiedRevenue, getPaymentStatusDistribution, getPopularPackages, getVerifiedRevenue } from '../analytics/analytics.service.js';
 
 export async function getManagerDashboard(managerId: string) {
   await connectDatabase();
   const now = new Date();
-  const start = new Date(now.getFullYear(), now.getMonth() - 5, 1);
-  const [packageCount, totals, paid, pendingPayments, recentBookings, upcomingEvents, statusCounts, revenueRows] = await Promise.all([
-    PackageModel.countDocuments({ createdBy: managerId, deletedAt: null }),
+  const [packageCountRows, totals, revenue, recentBookings, upcomingEvents, statusCounts, monthlyRevenue, popularPackages, awaitingPayments, completedAwaitingPayment, paymentStatusDistribution] = await Promise.all([
+    PackageModel.aggregate([{ $match: { createdBy: managerId, deletedAt: null } }, { $count: 'count' }]),
     BookingModel.aggregate([{ $match: { assignedManagerId: managerId, deletedAt: null } }, { $group: {
       _id: null,
       totalBookingRequests: { $sum: 1 },
       confirmedBookings: { $sum: { $cond: [{ $eq: ['$status', 'CONFIRMED'] }, 1, 0] } },
       completedEvents: { $sum: { $cond: [{ $eq: ['$status', 'COMPLETED'] }, 1, 0] } },
-      completedAwaitingPayment: { $sum: { $cond: [{ $and: [{ $eq: ['$status', 'COMPLETED'] }, { $ne: ['$paymentStatus', 'PAID'] }] }, 1, 0] } },
     } }]),
-    PaymentModel.aggregate([
-      { $match: { status: 'PAID' } },
-      { $lookup: { from: 'bookings', localField: 'bookingId', foreignField: '_id', as: 'booking' } },
-      { $unwind: '$booking' },
-      { $match: { 'booking.assignedManagerId': managerId } },
-      { $group: { _id: null, totalRevenueMinor: { $sum: '$amountMinor' }, successfulTransactions: { $sum: 1 } } },
-    ]),
-    BookingModel.countDocuments({ assignedManagerId: managerId, deletedAt: null, status: 'COMPLETED', paymentStatus: { $in: ['UNPAID', 'PENDING', 'FAILED'] } }),
+    getVerifiedRevenue({ managerId }),
     BookingModel.find({ assignedManagerId: managerId, deletedAt: null }).sort({ createdAt: -1 }).limit(6).lean(),
     BookingModel.find({ assignedManagerId: managerId, deletedAt: null, status: { $in: ['CONFIRMED', 'PREPARATION', 'IN_PROGRESS'] }, 'event.date': { $gte: now } }).sort({ 'event.date': 1 }).limit(6).lean(),
     BookingModel.aggregate([{ $match: { assignedManagerId: managerId, deletedAt: null } }, { $group: { _id: '$status', count: { $sum: 1 } } }, { $sort: { _id: 1 } }]),
-    PaymentModel.aggregate([
-      { $match: { status: 'PAID', paidAt: { $gte: start } } },
-      { $lookup: { from: 'bookings', localField: 'bookingId', foreignField: '_id', as: 'booking' } },
-      { $unwind: '$booking' },
-      { $match: { 'booking.assignedManagerId': managerId } },
-      { $group: { _id: { year: { $year: '$paidAt' }, month: { $month: '$paidAt' } }, revenueMinor: { $sum: '$amountMinor' }, transactions: { $sum: 1 } } },
-      { $sort: { '_id.year': 1, '_id.month': 1 } },
-    ]),
+    getMonthlyVerifiedRevenue({ managerId }),
+    getPopularPackages({ managerId }),
+    getCompletedBookingsAwaitingPayment({ managerId }),
+    countCompletedBookingsAwaitingPayment({ managerId }),
+    getPaymentStatusDistribution({ managerId }),
   ]);
 
-  const stats = totals[0] ?? { totalBookingRequests: 0, confirmedBookings: 0, completedEvents: 0, completedAwaitingPayment: 0 };
-  const revenue = paid[0] ?? { totalRevenueMinor: 0, successfulTransactions: 0 };
-  const monthNames = Array.from({ length: 6 }, (_, index) => {
-    const date = new Date(start.getFullYear(), start.getMonth() + index, 1);
-    return { year: date.getFullYear(), month: date.getMonth() + 1, label: date.toLocaleDateString('en', { month: 'short' }), revenueMinor: 0, transactions: 0 };
-  });
-  for (const row of revenueRows) {
-    const point = monthNames.find((item) => item.year === row._id.year && item.month === row._id.month);
-    if (point) { point.revenueMinor = row.revenueMinor; point.transactions = row.transactions; }
-  }
+  const stats = totals[0] ?? { totalBookingRequests: 0, confirmedBookings: 0, completedEvents: 0 };
+  const pendingPayments = paymentStatusDistribution.find((row) => row._id === 'PENDING')?.count ?? 0;
   const brief = (booking: Record<string, any>) => ({
     id: String(booking._id), bookingNumber: booking.bookingNumber,
     customerName: booking.contact?.name ?? 'Customer', customerEmail: booking.contact?.email ?? '', customerPhone: booking.contact?.phone ?? '',
@@ -60,12 +41,12 @@ export async function getManagerDashboard(managerId: string) {
 
   return {
     stats: {
-      totalPackages: packageCount,
+      totalPackages: packageCountRows[0]?.count ?? 0,
       totalBookingRequests: stats.totalBookingRequests,
       confirmedBookings: stats.confirmedBookings,
       completedEvents: stats.completedEvents,
-      totalRevenueMinor: revenue.totalRevenueMinor,
-      completedAwaitingPayment: pendingPayments,
+      totalRevenueMinor: revenue.revenueMinor,
+      completedAwaitingPayment,
       successfulTransactions: revenue.successfulTransactions,
       pendingPayments,
       currency: 'BDT',
@@ -73,7 +54,10 @@ export async function getManagerDashboard(managerId: string) {
     recentBookings: recentBookings.map(brief),
     upcomingEvents: upcomingEvents.map(brief),
     bookingStatusDistribution: statusCounts.map((row) => ({ status: row._id, count: row.count })),
-    monthlyRevenue: monthNames,
+    monthlyRevenue,
+    popularPackages,
+    awaitingPayments,
+    paymentStatusDistribution: paymentStatusDistribution.map((row) => ({ status: row._id, count: row.count })),
   };
 }
 

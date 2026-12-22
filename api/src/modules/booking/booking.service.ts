@@ -4,6 +4,7 @@ import { Types } from 'mongoose';
 import { connectDatabase } from '../../config/db.js';
 import { AppError } from '../../utils/app-error.js';
 import { PackageModel } from '../package/package.model.js';
+import { getMonthlyVerifiedRevenue, getPaymentStatusDistribution, getVerifiedRevenue } from '../analytics/analytics.service.js';
 
 import { BookingModel } from './booking.model.js';
 import type { CreateBookingInput } from './booking.validation.js';
@@ -195,16 +196,19 @@ export async function changeManagedBookingStatus(id: string, status: ManagedStat
 
 export async function getCustomerDashboard(customerId: string) {
   await connectDatabase();
-  const [result] = await BookingModel.aggregate<{
+  const [resultRows, paidRevenue, monthlyPaymentSummary, paymentStatuses] = await Promise.all([BookingModel.aggregate<{
     overview: Array<{ totalBookings: number; pendingRequests: number; confirmedBookings: number; completedEvents: number; totalAmountPaidMinor: number }>;
     recent: Array<{ _id: Types.ObjectId; bookingNumber: string; packageSnapshot: { name: string }; event: { date: Date; guestCount: number }; pricing: { totalMinor: number; currency: string }; status: string; paymentStatus: string }>;
+    statuses: Array<{ _id: string; count: number }>;
   }>([
     { $match: { customerId, deletedAt: null } },
     { $facet: {
       overview: [{ $group: { _id: null, totalBookings: { $sum: 1 }, pendingRequests: { $sum: { $cond: [{ $eq: ['$status', 'PENDING'] }, 1, 0] } }, confirmedBookings: { $sum: { $cond: [{ $eq: ['$status', 'CONFIRMED'] }, 1, 0] } }, completedEvents: { $sum: { $cond: [{ $eq: ['$status', 'COMPLETED'] }, 1, 0] } }, totalAmountPaidMinor: { $sum: { $cond: [{ $eq: ['$paymentStatus', 'PAID'] }, '$pricing.totalMinor', 0] } } } }],
       recent: [{ $sort: { createdAt: -1 } }, { $limit: 5 }, { $project: { bookingNumber: 1, packageSnapshot: 1, event: 1, pricing: 1, status: 1, paymentStatus: 1 } }],
+      statuses: [{ $group: { _id: '$status', count: { $sum: 1 } } }, { $sort: { _id: 1 } }],
     } },
-  ]);
+  ]), getVerifiedRevenue({ customerId }), getMonthlyVerifiedRevenue({ customerId }), getPaymentStatusDistribution({ customerId })]);
+  const result = resultRows[0];
   const overview = result?.overview[0];
   return {
     stats: {
@@ -212,7 +216,7 @@ export async function getCustomerDashboard(customerId: string) {
       pendingRequests: overview?.pendingRequests ?? 0,
       confirmedBookings: overview?.confirmedBookings ?? 0,
       completedEvents: overview?.completedEvents ?? 0,
-      totalAmountPaidMinor: overview?.totalAmountPaidMinor ?? 0,
+      totalAmountPaidMinor: paidRevenue.revenueMinor,
       currency: result?.recent[0]?.pricing.currency ?? 'BDT',
     },
     recentBookings: (result?.recent ?? []).map((item) => ({
@@ -220,5 +224,8 @@ export async function getCustomerDashboard(customerId: string) {
       eventDate: item.event.date, guestCount: item.event.guestCount, totalMinor: item.pricing.totalMinor,
       currency: item.pricing.currency, status: item.status, paymentStatus: item.paymentStatus,
     })),
+    bookingStatusDistribution: result?.statuses.map((item) => ({ status: item._id, count: item.count })) ?? [],
+    paymentStatusDistribution: paymentStatuses.map((item) => ({ status: item._id, count: item.count })),
+    monthlyPaymentSummary,
   };
 }

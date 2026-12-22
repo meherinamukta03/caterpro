@@ -19,6 +19,9 @@ export interface CustomerBooking {
 export interface CustomerDashboardData {
   stats: { totalBookings: number; pendingRequests: number; confirmedBookings: number; completedEvents: number; totalAmountPaidMinor: number; currency: string };
   recentBookings: Array<{ id: string; bookingNumber: string; packageName: string; eventDate: string; guestCount: number; totalMinor: number; currency: string; status: CustomerBooking['status']; paymentStatus: CustomerBooking['paymentStatus'] }>;
+  bookingStatusDistribution: Array<{status:string;count:number}>;
+  paymentStatusDistribution: Array<{status:string;count:number}>;
+  monthlyPaymentSummary: Array<{year:number;month:number;label:string;revenueMinor:number;transactions:number}>;
 }
 
 export interface CustomerPayment {

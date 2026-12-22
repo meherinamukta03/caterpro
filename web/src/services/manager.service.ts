@@ -25,6 +25,9 @@ export interface ManagerDashboardData {
   upcomingEvents: ManagerBooking[];
   bookingStatusDistribution: Array<{ status: string; count: number }>;
   monthlyRevenue: Array<{ year: number; month: number; label: string; revenueMinor: number; transactions: number }>;
+  popularPackages: Array<{packageId:string;packageName:string;packageImage:string|null;categoryName:string;pricePerPersonMinor:number;currency:string;bookingCount:number}>;
+  awaitingPayments: Array<{id:string;customerName:string;packageName:string;eventDate:string;guestCount:number;totalMinor:number;currency:string;paymentStatus:string}>;
+  paymentStatusDistribution: Array<{status:string;count:number}>;
 }
 
 export interface ManagerPayment {

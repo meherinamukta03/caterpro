@@ -11,7 +11,7 @@ last_reviewed: 2026-12-19
 
 ## 1. Architectural style
 
-CaterPro is planned as two applications with a shared domain vocabulary:
+Feastify is planned as two applications with a shared domain vocabulary:
 
 - **`web/`** — a Next.js application using the App Router. It renders public pages, authenticated dashboards, and forms.
 - **`api/`** — a Node.js/Express **modular monolith**. Each domain (auth, user, package, booking, payment, manager, category, ai) owns its routes, controllers, services, validators, and types.
@@ -30,7 +30,7 @@ flowchart TB
         Admin[Administrator]
     end
 
-    subgraph CaterPro
+    subgraph Feastify
         Web[web - Next.js UI]
         API[api - Express modular monolith]
         DB[(MongoDB)]

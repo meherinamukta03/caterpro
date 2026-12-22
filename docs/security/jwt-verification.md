@@ -21,8 +21,8 @@ This document defines how the API validates access tokens and refresh tokens. Se
   "role": "CUSTOMER",
   "sid": "9f1c8e2a-4b3d-4c7e-8a1f-2d6b5c9e0a44",
   "jti": "c6d2a7b4-1e9f-4a3c-9d5b-7f0e2a1c8b34",
-  "iss": "caterpro-api",
-  "aud": "caterpro-web",
+  "iss": "feastify-api",
+  "aud": "feastify-web",
   "iat": 1766150400,
   "exp": 1766151300
 }

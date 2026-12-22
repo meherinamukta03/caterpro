@@ -10,7 +10,7 @@ last_reviewed: 2026-12-19
 
 ## 1. Purpose
 
-The booking workflow is the core lifecycle of CaterPro. It defines how a customer request becomes a confirmed catering engagement and how changes are handled.
+The booking workflow is the core lifecycle of Feastify. It defines how a customer request becomes a confirmed catering engagement and how changes are handled.
 
 Contract: [Booking API](../api/booking-api.md). Persistence: [Schemas](../database/schemas.md#6-bookings).
 

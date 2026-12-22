@@ -13,6 +13,7 @@ import { BookingModel } from '../booking/booking.model.js';
 import { CategoryModel } from '../category/category.model.js';
 import { PackageModel } from '../package/package.model.js';
 import { PaymentModel } from '../payment/payment.model.js';
+import { countCompletedBookingsAwaitingPayment, getCompletedBookingsAwaitingPayment, getMonthlyVerifiedRevenue, getPaymentStatusDistribution, getPopularPackages, getVerifiedRevenue } from '../analytics/analytics.service.js';
 
 export const adminRoutes = Router();
 adminRoutes.use(authenticate, authorize('ADMIN'));
@@ -24,16 +25,17 @@ const packageAdminSchema = z.object({ name:z.string().trim().min(2).max(120).opt
 
 adminRoutes.get('/overview', asyncHandler(async (_req,res)=>{
   await connectDatabase();
-  const [users,packages,totalBookings,completedEvents,paid,recentBookings,statuses,monthly] = await Promise.all([
+  const [users,packages,bookingTotals,revenue,recentBookings,statuses,monthlyRevenue,popularPackages,awaitingPayments,awaitingCount,paymentStatuses] = await Promise.all([
     getDatabase().collection('user').aggregate([{ $group:{_id:'$role',count:{$sum:1}} }]).toArray(),
-    PackageModel.countDocuments({deletedAt:null}), BookingModel.countDocuments({deletedAt:null}), BookingModel.countDocuments({deletedAt:null,status:'COMPLETED'}),
-    PaymentModel.aggregate([{$match:{status:'PAID'}},{$group:{_id:null,total:{$sum:'$amountMinor'},count:{$sum:1}}}]),
+    PackageModel.aggregate([{$match:{deletedAt:null}},{$count:'count'}]),
+    BookingModel.aggregate([{$match:{deletedAt:null}},{$group:{_id:null,totalBookings:{$sum:1},completedEvents:{$sum:{$cond:[{$eq:['$status','COMPLETED']},1,0]}}}}]),
+    getVerifiedRevenue(),
     BookingModel.find({deletedAt:null}).sort({createdAt:-1}).limit(8).lean(),
     BookingModel.aggregate([{$match:{deletedAt:null}},{$group:{_id:'$status',count:{$sum:1}}},{$sort:{_id:1}}]),
-    PaymentModel.aggregate([{$match:{status:'PAID',paidAt:{$gte:new Date(new Date().getFullYear(),new Date().getMonth()-5,1)}}},{$group:{_id:{year:{$year:'$paidAt'},month:{$month:'$paidAt'}},amountMinor:{$sum:'$amountMinor'}}},{$sort:{'_id.year':1,'_id.month':1}}]),
+    getMonthlyVerifiedRevenue(), getPopularPackages(), getCompletedBookingsAwaitingPayment(), countCompletedBookingsAwaitingPayment(), getPaymentStatusDistribution(),
   ]);
   const counts=Object.fromEntries(users.map(x=>[x._id,x.count]));
-  sendSuccess(res,{stats:{customers:counts.CUSTOMER??0,managers:counts.MANAGER??0,packages,totalBookings,completedEvents,revenueMinor:paid[0]?.total??0,successfulPayments:paid[0]?.count??0,currency:'BDT'},recentBookings:recentBookings.map(b=>({id:String(b._id),bookingNumber:b.bookingNumber,customerName:b.contact?.name??'Customer',managerId:b.assignedManagerId,packageName:b.packageSnapshot?.name??'Package',eventDate:b.event?.date,status:b.status,paymentStatus:b.paymentStatus,totalMinor:b.pricing?.totalMinor??0,currency:b.pricing?.currency??'BDT'})),bookingStatuses:statuses.map(x=>({status:x._id,count:x.count})),monthlyRevenue:monthly.map(x=>({year:x._id.year,month:x._id.month,amountMinor:x.amountMinor}))},{message:'Admin overview loaded'});
+  sendSuccess(res,{stats:{customers:counts.CUSTOMER??0,managers:counts.MANAGER??0,packages:packages[0]?.count??0,totalBookings:bookingTotals[0]?.totalBookings??0,completedEvents:bookingTotals[0]?.completedEvents??0,revenueMinor:revenue.revenueMinor,successfulPayments:revenue.successfulTransactions,completedAwaitingPayment:awaitingCount,currency:'BDT'},recentBookings:recentBookings.map(b=>({id:String(b._id),bookingNumber:b.bookingNumber,customerName:b.contact?.name??'Customer',managerId:b.assignedManagerId,packageName:b.packageSnapshot?.name??'Package',eventDate:b.event?.date,status:b.status,paymentStatus:b.paymentStatus,totalMinor:b.pricing?.totalMinor??0,currency:b.pricing?.currency??'BDT'})),bookingStatuses:statuses.map(x=>({status:x._id,count:x.count})),paymentStatusDistribution:paymentStatuses.map(x=>({status:x._id,count:x.count})),monthlyRevenue,popularPackages,awaitingPayments},{message:'Admin overview loaded'});
 }));
 
 adminRoutes.get('/users', asyncHandler(async(req,res)=>{await connectDatabase();const q=String(req.query.search??'').trim();const role=String(req.query.role??'');const filter:Record<string,unknown>={};if(['CUSTOMER','MANAGER','ADMIN'].includes(role))filter.role=role;if(q)filter.$or=[{name:{$regex:q,$options:'i'}},{email:{$regex:q,$options:'i'}}];const rows=await getDatabase().collection('user').find(filter).sort({createdAt:-1}).limit(200).toArray();sendSuccess(res,rows.map(u=>({id:String(u.id??u._id),name:u.name,email:u.email,role:u.role,image:u.image??null,phone:u.phone??'',address:u.address??'',businessName:u.businessName??'',businessDescription:u.businessDescription??'',businessPhone:u.businessPhone??'',businessAddress:u.businessAddress??'',businessImage:u.businessImage??null,isActive:u.isActive!==false,createdAt:u.createdAt,emailVerified:u.emailVerified??false})),{message:'Users loaded'});}));

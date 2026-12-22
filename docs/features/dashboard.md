@@ -10,7 +10,7 @@ last_reviewed: 2026-12-19
 
 ## 1. Purpose
 
-Dashboards give each role a task-oriented view of CaterPro. Data comes from the API; the frontend never computes business metrics from raw collections.
+Dashboards give each role a task-oriented view of Feastify. Data comes from the API; the frontend never computes business metrics from raw collections.
 
 ## 2. Dashboard variants
 

@@ -73,12 +73,12 @@ flowchart LR
 | Passwords | bcrypt hash with planned cost 12; `select: false`. |
 | Refresh tokens | SHA-256 hash at rest; httpOnly cookie in browser. |
 | Reset/verification tokens | Hashed at rest; single use; TTL. |
-| Payment data | Provider handles card details; CaterPro stores references and amounts only. |
+| Payment data | Provider handles card details; Feastify stores references and amounts only. |
 | AI context | Allowlisted projections; no secrets or unrelated user data. |
 | Personal data | Ownership checks; staff access limited to business need. |
 | Audit logs | Append-only; no secret values in `changes`. |
 
-**Card data rule:** CaterPro must never accept, store, or log raw card numbers, CVV, or full bank credentials. Checkout is provider-hosted.
+**Card data rule:** Feastify must never accept, store, or log raw card numbers, CVV, or full bank credentials. Checkout is provider-hosted.
 
 ## 6. Secret management
 
