@@ -1,0 +1,84 @@
+import { apiClient } from '@/lib/axios';
+import type { ApiSuccessEnvelope } from '@/types/domain';
+
+export interface ManagerBooking {
+  id: string; bookingNumber: string; customerName: string; customerEmail: string; customerPhone: string;
+  packageName: string; eventName: string; eventType: string; eventDate: string; venue: string;
+  guestCount: number; totalMinor: number; currency: string;
+  status: 'PENDING' | 'CONFIRMED' | 'PREPARATION' | 'IN_PROGRESS' | 'COMPLETED' | 'CANCELLED' | 'REJECTED';
+  paymentStatus: string;
+}
+
+export interface ManagedMenuItem { id?: string; name: string; description: string; imageUrl: string; foodCategory: string }
+export interface ManagedPackage {
+  id: string; categoryId: string; categoryName: string; name: string; slug: string; summary: string; description: string;
+  basePriceMinor: number; currency: string; pricing: { type: 'FIXED' | 'PER_PERSON'; minGuests?: number; maxGuests?: number };
+  capacity: { minGuests: number; maxGuests: number }; menus: Array<{ id?: string; title: string; items: ManagedMenuItem[] }>;
+  inclusions: string[]; exclusions: string[]; images: Array<{ url: string; alt?: string; isPrimary: boolean }>;
+  leadTimeHours: number; durationHours: number | null; serviceAreas: string[];
+  availability: { isActive: boolean }; approvalStatus: 'PENDING' | 'APPROVED' | 'REJECTED'; createdAt: string; updatedAt: string;
+}
+
+export interface ManagerDashboardData {
+  stats: { totalPackages: number; totalBookingRequests: number; confirmedBookings: number; completedEvents: number; totalRevenueMinor: number; completedAwaitingPayment: number; successfulTransactions: number; pendingPayments: number; currency: string };
+  recentBookings: ManagerBooking[];
+  upcomingEvents: ManagerBooking[];
+  bookingStatusDistribution: Array<{ status: string; count: number }>;
+  monthlyRevenue: Array<{ year: number; month: number; label: string; revenueMinor: number; transactions: number }>;
+}
+
+export interface ManagerPayment {
+  id: string; bookingId: string; bookingNumber: string; packageName: string; customerName: string;
+  amountMinor: number; currency: string; status: string; provider?: string; providerRef?: string; paidAt?: string; createdAt: string;
+}
+
+export interface ManagedPackageInput {
+  categoryId: string; name: string; summary: string; description: string; images: Array<{ url: string; alt: string; isPrimary: boolean }>;
+  basePriceMinor: number; currency: string; pricing: { type: 'PER_PERSON'; minGuests: number; maxGuests: number };
+  capacity: { minGuests: number; maxGuests: number }; menus: Array<{ title: string; items: ManagedMenuItem[] }>;
+  inclusions: string[]; exclusions: string[]; leadTimeHours: number; serviceAreas: string[]; tags: string[];
+};
+
+export async function getManagerDashboard() {
+  const response = await apiClient.get<ApiSuccessEnvelope<ManagerDashboardData>>('/manager/dashboard');
+  return response.data.data;
+}
+export async function getManagedPackages() {
+  const response = await apiClient.get<ApiSuccessEnvelope<ManagedPackage[]>>('/manager/packages');
+  return response.data.data;
+}
+export async function getManagedPackage(id: string) {
+  const response = await apiClient.get<ApiSuccessEnvelope<ManagedPackage>>(`/manager/packages/${encodeURIComponent(id)}`);
+  return response.data.data;
+}
+export async function createManagedPackage(input: ManagedPackageInput) {
+  const response = await apiClient.post<ApiSuccessEnvelope<ManagedPackage>>('/manager/packages', input);
+  return response.data.data;
+}
+export async function updateManagedPackage(id: string, input: ManagedPackageInput) {
+  const response = await apiClient.patch<ApiSuccessEnvelope<ManagedPackage>>(`/manager/packages/${encodeURIComponent(id)}`, input);
+  return response.data.data;
+}
+export async function deleteManagedPackage(id: string) {
+  await apiClient.delete(`/manager/packages/${encodeURIComponent(id)}`);
+}
+export async function getManagerBookings(status?: string) {
+  const response = await apiClient.get<ApiSuccessEnvelope<ManagerBooking[]>>('/manager/bookings', { params: status ? { status } : undefined });
+  return response.data.data;
+}
+export async function getManagerBooking(id: string) {
+  const response = await apiClient.get<ApiSuccessEnvelope<Record<string, unknown>>>(`/manager/bookings/${encodeURIComponent(id)}`);
+  return response.data.data;
+}
+export async function changeManagerBookingStatus(id: string, status: 'CONFIRMED' | 'PREPARATION' | 'IN_PROGRESS' | 'COMPLETED' | 'REJECTED') {
+  const response = await apiClient.patch<ApiSuccessEnvelope<ManagerBooking>>(`/manager/bookings/${encodeURIComponent(id)}/status`, { status });
+  return response.data.data;
+}
+export async function getManagerEvents(group: 'upcoming' | 'ongoing' | 'completed') {
+  const response = await apiClient.get<ApiSuccessEnvelope<ManagerBooking[]>>('/manager/events', { params: { group } });
+  return response.data.data;
+}
+export async function getManagerPayments() {
+  const response = await apiClient.get<ApiSuccessEnvelope<ManagerPayment[]>>('/manager/payments');
+  return response.data.data;
+}

@@ -1,11 +1,7 @@
-import { PagePlaceholder } from '@/components/common/page-placeholder';
+import { Suspense } from 'react';
+
+import { PackageCardSkeleton, PackagesCatalog } from '@/components/packages';
 
 export default function CustomerPackagesPage() {
-  return (
-    <PagePlaceholder
-      title="Browse packages"
-      description="Search, filter by category and price, sort results, and paginate the published catalog."
-      area="Customer dashboard"
-    />
-  );
+  return <Suspense fallback={<main className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">{Array.from({ length: 6 }, (_, index) => <PackageCardSkeleton key={index} />)}</main>}><PackagesCatalog /></Suspense>;
 }

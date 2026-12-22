@@ -1,29 +1,13 @@
 import type { Metadata } from 'next';
 
-import { PagePlaceholder } from '@/components/common/page-placeholder';
+import { CustomerBookingForm } from '@/components/booking/CustomerBookingForm';
 
 export const metadata: Metadata = {
   title: 'Booking Details',
-  description:
-    'Review your selected Feastify catering package and enter your event details to continue the booking.',
+  description: 'Submit an event booking request for your selected catering package.',
 };
 
-interface NewBookingPageProps {
-  searchParams: Promise<{ packageId?: string }>;
-}
-
-export default async function NewBookingPage({ searchParams }: NewBookingPageProps) {
+export default async function NewBookingPage({ searchParams }: { searchParams: Promise<{ packageId?: string }> }) {
   const { packageId } = await searchParams;
-
-  return (
-    <PagePlaceholder
-      title="Booking details"
-      description={
-        packageId
-          ? `Event details and guest information for package ${packageId} will be collected here.`
-          : 'Choose a catering package to start a booking.'
-      }
-      area="Public booking flow"
-    />
-  );
+  return <CustomerBookingForm packageId={packageId ?? ''} />;
 }

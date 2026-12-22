@@ -1,11 +1,5 @@
-import { PagePlaceholder } from '@/components/common/page-placeholder';
+import { ProfileEditor } from '@/components/profile/ProfileEditor';
 
 export default function ManagerProfilePage() {
-  return (
-    <PagePlaceholder
-      title="Manager profile"
-      description="Manager account details and notification preferences will be managed here."
-      area="Manager dashboard"
-    />
-  );
+  return <ProfileEditor manager />;
 }

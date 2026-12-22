@@ -11,11 +11,12 @@ export async function generateMetadata({ params }: PackageDetailPageProps): Prom
   const { id } = await params;
   if (!id) return { title: 'Package Details' };
 
-  const pkg = await getPackageDetail(id);
-  return {
-    title: pkg.name,
-    description: pkg.summary,
-  };
+  try {
+    const pkg = await getPackageDetail(id);
+    return { title: pkg.name, description: pkg.summary };
+  } catch {
+    return { title: 'Package Details' };
+  }
 }
 
 export default async function PackageDetailPage({ params }: PackageDetailPageProps) {
@@ -23,7 +24,10 @@ export default async function PackageDetailPage({ params }: PackageDetailPagePro
 
   if (!id) notFound();
 
-  const pkg = await getPackageDetail(id);
-
-  return <PackageDetail pkg={pkg} />;
+  try {
+    const pkg = await getPackageDetail(id);
+    return <PackageDetail pkg={pkg} />;
+  } catch {
+    notFound();
+  }
 }

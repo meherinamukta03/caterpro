@@ -1,11 +1,5 @@
-import { PagePlaceholder } from '@/components/common/page-placeholder';
+import { ProfileEditor } from '@/components/profile/ProfileEditor';
 
 export default function AdminProfilePage() {
-  return (
-    <PagePlaceholder
-      title="Admin profile"
-      description="Administrator account details and security settings will be managed here."
-      area="Admin dashboard"
-    />
-  );
+  return <ProfileEditor />;
 }

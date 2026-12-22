@@ -1,4 +1,6 @@
 import { HERO_IMAGE_URL } from '@/constants/images';
+import { apiClient } from '@/lib/axios';
+import type { ApiSuccessEnvelope } from '@/types/domain';
 
 import type { PackageDetailData } from './package-detail.types';
 
@@ -152,5 +154,6 @@ export const SAMPLE_PACKAGE_DETAIL: PackageDetailData = {
  *   return response.data.data;
  */
 export async function getPackageDetail(id: string): Promise<PackageDetailData> {
-  return { ...SAMPLE_PACKAGE_DETAIL, id };
+  const response = await apiClient.get<ApiSuccessEnvelope<PackageDetailData>>(`/packages/${encodeURIComponent(id)}`);
+  return response.data.data;
 }
