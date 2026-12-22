@@ -84,10 +84,10 @@ export async function listManagerBookings(managerId: string, status?: string) {
   const docs = await BookingModel.find(filter).sort({ createdAt: -1 }).limit(100).lean();
   return docs.map((booking) => ({
     id: String(booking._id), bookingNumber: booking.bookingNumber,
-    customerName: booking.contact.name, customerEmail: booking.contact.email, customerPhone: booking.contact.phone,
-    packageName: booking.packageSnapshot.name, eventName: booking.event.name, eventType: booking.event.type,
-    eventDate: booking.event.date, venue: booking.event.venue, guestCount: booking.event.guestCount,
-    totalMinor: booking.pricing.totalMinor, currency: booking.pricing.currency,
+    customerName: booking.contact?.name ?? 'Customer', customerEmail: booking.contact?.email ?? '', customerPhone: booking.contact?.phone ?? '',
+    packageName: booking.packageSnapshot?.name ?? 'Catering package', eventName: booking.event?.name ?? '', eventType: booking.event?.type ?? 'OTHER',
+    eventDate: booking.event?.date, venue: booking.event?.venue ?? '', guestCount: booking.event?.guestCount ?? 0,
+    totalMinor: booking.pricing?.totalMinor ?? 0, currency: booking.pricing?.currency ?? 'BDT',
     status: booking.status, paymentStatus: booking.paymentStatus,
   }));
 }
@@ -100,7 +100,7 @@ export async function getManagerBooking(managerId: string, bookingId: string) {
   const pkg = await PackageModel.findById(booking.packageId).select('name description inclusions menus images').lean();
   return {
     id: String(booking._id), bookingNumber: booking.bookingNumber,
-    customer: booking.contact, packageName: booking.packageSnapshot.name,
+    customer: booking.contact, packageName: booking.packageSnapshot?.name ?? 'Catering package',
     package: pkg ?? booking.packageSnapshot,
     event: booking.event, pricing: booking.pricing, status: booking.status, paymentStatus: booking.paymentStatus,
     timeline: booking.timeline, createdAt: booking.createdAt,
@@ -117,10 +117,10 @@ export async function listManagerEvents(managerId: string, group: 'upcoming' | '
   const docs = await BookingModel.find(filter).sort({ 'event.date': group === 'completed' ? -1 : 1 }).limit(100).lean();
   return docs.map((booking) => ({
     id: String(booking._id), bookingNumber: booking.bookingNumber,
-    customerName: booking.contact.name, customerEmail: booking.contact.email,
-    packageName: booking.packageSnapshot.name, eventDate: booking.event.date,
-    venue: booking.event.venue, guestCount: booking.event.guestCount,
-    totalMinor: booking.pricing.totalMinor, currency: booking.pricing.currency,
+    customerName: booking.contact?.name ?? 'Customer', customerEmail: booking.contact?.email ?? '',
+    packageName: booking.packageSnapshot?.name ?? 'Catering package', eventDate: booking.event?.date,
+    venue: booking.event?.venue ?? '', guestCount: booking.event?.guestCount ?? 0,
+    totalMinor: booking.pricing?.totalMinor ?? 0, currency: booking.pricing?.currency ?? 'BDT',
     status: booking.status, paymentStatus: booking.paymentStatus,
   }));
 }

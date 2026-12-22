@@ -73,6 +73,7 @@ export function createAuth() {
           input: false,
           returned: true,
         },
+        isActive: { type: 'boolean', required: true, defaultValue: true, input: false, returned: true },
         phone: { type: 'string', required: false, input: false, returned: true },
         address: { type: 'string', required: false, input: false, returned: true },
         businessName: { type: 'string', required: false, input: false, returned: true },

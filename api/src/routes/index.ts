@@ -1,6 +1,7 @@
 import { Router } from 'express';
 
 import { aiRoutes } from '../modules/ai/ai.route.js';
+import { adminRoutes } from '../modules/admin/admin.route.js';
 import { analyticsRoutes } from '../modules/analytics/analytics.route.js';
 import { authRoutes } from '../modules/auth/auth.route.js';
 import { bookingRoutes } from '../modules/booking/booking.route.js';
@@ -16,6 +17,7 @@ export const routes = Router();
 
 routes.use('/auth', authRoutes);
 routes.use('/users', userRoutes);
+routes.use('/admin', adminRoutes);
 routes.use('/manager', managerRoutes);
 routes.use('/packages', packageRoutes);
 routes.use('/categories', categoryRoutes);

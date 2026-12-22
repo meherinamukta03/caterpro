@@ -10,6 +10,7 @@ interface UserRecord {
   id: string;
   role?: unknown;
   email?: string | null;
+  isActive?: boolean;
 }
 
 interface SessionRecord {
@@ -57,6 +58,7 @@ export const authenticate: RequestHandler = async (req, _res, next) => {
       if (!user) {
         throw new AppError('Invalid or expired authentication token.', 401, 'TOKEN_INVALID');
       }
+      if (user.isActive === false) throw new AppError('This account is deactivated.', 403, 'ACCOUNT_DEACTIVATED');
 
       const sessionId =
         typeof payload.sessionId === 'string' ? payload.sessionId : undefined;
@@ -86,10 +88,19 @@ export const authenticate: RequestHandler = async (req, _res, next) => {
       if (!session?.session || !session.user) {
         throw new AppError('Authentication required.', 401, 'UNAUTHENTICATED');
       }
+      const ctx = await auth.$context;
+      const currentUser = await ctx.adapter.findOne<UserRecord>({
+        model: 'user',
+        where: [{ field: 'id', value: session.user.id }],
+      });
+      if (!currentUser) throw new AppError('Invalid or expired session.', 401, 'TOKEN_INVALID');
+      if (currentUser.isActive === false) {
+        throw new AppError('This account is deactivated.', 403, 'ACCOUNT_DEACTIVATED');
+      }
 
       principal = {
         id: session.user.id,
-        role: readRole(session.user.role) ?? 'CUSTOMER',
+        role: readRole(currentUser.role) ?? 'CUSTOMER',
         sessionId: session.session.id,
         email: session.user.email,
       };

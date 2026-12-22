@@ -6,6 +6,8 @@ const menuItemSchema = new Schema(
   {
     name: { type: String, required: true },
     description: { type: String, default: null },
+    imageUrl: { type: String, default: null },
+    foodCategory: { type: String, enum: ['Main Course', 'Appetizer', 'Dessert', 'Beverage'], default: 'Main Course' },
   },
   { timestamps: false },
 );
@@ -70,7 +72,7 @@ const packageSchema = new Schema(
     },
     isFeatured: { type: Boolean, default: false },
     featuredRank: { type: Number, default: 0 },
-    createdBy: { type: Schema.Types.ObjectId, ref: 'User', required: true },
+    createdBy: { type: String, required: true },
     deletedAt: { type: Date, default: null },
   },
   { timestamps: true },

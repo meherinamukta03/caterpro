@@ -7,7 +7,7 @@ const menuItemSchema = z.object({
   foodCategory: z.enum(['Main Course', 'Appetizer', 'Dessert', 'Beverage']).default('Main Course'),
 });
 
-export const createPackageSchema = z.object({
+const packageFieldsSchema = z.object({
   categoryId: z.string().min(1),
   name: z.string().min(2).max(120),
   summary: z.string().min(10).max(300),
@@ -39,12 +39,18 @@ export const createPackageSchema = z.object({
   durationHours: z.number().int().positive().optional(),
   serviceAreas: z.array(z.string()).default([]),
   tags: z.array(z.string()).default([]),
-}).refine((value) => value.capacity.minGuests <= value.capacity.maxGuests, {
+});
+
+export const createPackageSchema = packageFieldsSchema.refine((value) => value.capacity.minGuests <= value.capacity.maxGuests, {
   message: 'Minimum guests cannot exceed maximum guests.',
   path: ['capacity', 'maxGuests'],
 });
 
-export const updatePackageSchema = createPackageSchema.partial();
+export const updatePackageSchema = packageFieldsSchema.partial().refine((value) =>
+  value.capacity === undefined || value.capacity.minGuests <= value.capacity.maxGuests, {
+    message: 'Minimum guests cannot exceed maximum guests.',
+    path: ['capacity', 'maxGuests'],
+  });
 
 const optionalText = z
   .string()
