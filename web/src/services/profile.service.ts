@@ -37,3 +37,16 @@ export async function updateMyProfile(values: ProfileUpdate): Promise<AccountPro
   const response = await apiClient.patch<SuccessEnvelope<AccountProfile>>('/users/me/profile', values);
   return response.data.data;
 }
+
+export const PROFILE_IMAGE_MAX_BYTES = 5 * 1024 * 1024;
+export const PROFILE_IMAGE_ACCEPT = 'image/jpeg,image/png,image/webp,image/avif';
+const profileImageTypes = new Set(['image/jpeg', 'image/png', 'image/webp', 'image/avif']);
+
+export async function uploadMyProfileImage(file: File): Promise<string> {
+  if (!profileImageTypes.has(file.type)) throw new Error('Choose a JPEG, PNG, WebP, or AVIF image.');
+  if (file.size === 0 || file.size > PROFILE_IMAGE_MAX_BYTES) throw new Error('Choose an image smaller than 5 MB.');
+  const response = await apiClient.put<SuccessEnvelope<{ image: string }>>('/users/me/profile-image', file, {
+    headers: { 'Content-Type': file.type },
+  });
+  return response.data.data.image;
+}

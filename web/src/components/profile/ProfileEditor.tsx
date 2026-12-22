@@ -6,7 +6,7 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { toast } from 'sonner';
 
 import { authClient } from '@/lib/auth-client';
-import { getMyProfile, updateMyProfile, type AccountProfile } from '@/services/profile.service';
+import { PROFILE_IMAGE_ACCEPT, PROFILE_IMAGE_MAX_BYTES, getMyProfile, updateMyProfile, uploadMyProfileImage, type AccountProfile } from '@/services/profile.service';
 
 type EditableProfile = Pick<AccountProfile, 'name' | 'image' | 'phone' | 'address'> & Partial<Pick<
   AccountProfile,
@@ -47,6 +47,15 @@ export function ProfileEditor({ manager = false }: { manager?: boolean }) {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [loadError, setLoadError] = useState('');
+  const [profileImageFile, setProfileImageFile] = useState<File | null>(null);
+  const [profileImagePreview, setProfileImagePreview] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!profileImageFile) { setProfileImagePreview(null); return; }
+    const preview = URL.createObjectURL(profileImageFile);
+    setProfileImagePreview(preview);
+    return () => URL.revokeObjectURL(preview);
+  }, [profileImageFile]);
 
   const load = useCallback(async () => {
     setLoading(true); setLoadError('');
@@ -83,6 +92,14 @@ export function ProfileEditor({ manager = false }: { manager?: boolean }) {
       } : {}),
     });
     setEditing(false);
+    setProfileImageFile(null);
+  }
+
+  function chooseProfileImage(file: File | undefined) {
+    if (!file) return;
+    if (!PROFILE_IMAGE_ACCEPT.split(',').includes(file.type)) { toast.error('Choose a JPEG, PNG, WebP, or AVIF image.'); return; }
+    if (file.size === 0 || file.size > PROFILE_IMAGE_MAX_BYTES) { toast.error('Choose an image smaller than 5 MB.'); return; }
+    setProfileImageFile(file);
   }
 
   async function save(event: FormEvent<HTMLFormElement>) {
@@ -91,10 +108,12 @@ export function ProfileEditor({ manager = false }: { manager?: boolean }) {
     if (draft.name.trim().length < 2) { toast.error('Name must contain at least 2 characters.'); return; }
     setSaving(true);
     try {
+      const uploadedImage = profileImageFile ? await uploadMyProfileImage(profileImageFile) : null;
+      if (uploadedImage) await authClient.updateUser({ image: uploadedImage });
       const updated = await updateMyProfile({
         ...draft,
         name: draft.name.trim(),
-        image: draft.image?.trim() || null,
+        image: uploadedImage ?? (draft.image?.trim() || null),
         phone: draft.phone?.trim() || '',
         address: draft.address?.trim() || '',
         ...(manager ? {
@@ -116,6 +135,7 @@ export function ProfileEditor({ manager = false }: { manager?: boolean }) {
         } : {}),
       });
       setEditing(false);
+      setProfileImageFile(null);
       toast.success('Profile updated successfully.');
       router.refresh();
     } catch (error) {
@@ -133,7 +153,7 @@ export function ProfileEditor({ manager = false }: { manager?: boolean }) {
       {!editing ? <button type="button" onClick={() => setEditing(true)} className="inline-flex h-11 items-center gap-2 rounded-xl bg-[#854653] px-4 text-sm font-semibold text-white transition hover:bg-[#6F3944]"><Pencil size={16}/>Edit Profile</button> : null}</div>
     <form onSubmit={save} className="space-y-6">
       <section className="overflow-hidden rounded-3xl border border-[#E8D8C6] bg-white shadow-sm">
-        <div className="bg-gradient-to-r from-[#F3E9DC] to-[#FAF7F3] px-5 py-6 sm:px-8"><div className="flex flex-wrap items-center gap-5"><ProfileImage src={editing ? (draft.image || null) : profile.image} name={profile.name}/><div className="min-w-0 flex-1"><h2 className="break-words text-xl font-semibold text-[#493B38]">{profile.name}</h2><p className="mt-1 break-all text-sm text-[#766762]">{profile.email}</p>{editing && <label className="mt-3 inline-flex max-w-full items-center gap-2 text-xs font-medium text-[#854653]"><Camera size={15}/><span>Profile picture URL</span><input aria-label="Profile picture URL" type="url" value={draft.image ?? ''} onChange={(event) => set('image', event.target.value)} placeholder="https://…" className="w-40 rounded-lg border border-[#D9C8B9] bg-white px-2 py-1.5 text-[#493B38] outline-none focus:border-[#A65D6A] sm:w-64"/></label>}</div></div></div>
+        <div className="bg-gradient-to-r from-[#F3E9DC] to-[#FAF7F3] px-5 py-6 sm:px-8"><div className="flex flex-wrap items-center gap-5"><ProfileImage src={editing ? (profileImagePreview || draft.image || null) : profile.image} name={profile.name}/><div className="min-w-0 flex-1"><h2 className="break-words text-xl font-semibold text-[#493B38]">{profile.name}</h2><p className="mt-1 break-all text-sm text-[#766762]">{profile.email}</p>{editing && <label className="mt-3 inline-flex cursor-pointer items-center gap-2 rounded-lg border border-[#D9C8B9] bg-white px-3 py-2 text-xs font-medium text-[#854653]"><Camera size={15}/><span>{profileImageFile ? 'Choose a different image' : 'Upload profile picture'}</span><input aria-label="Upload profile picture" type="file" accept={PROFILE_IMAGE_ACCEPT} onChange={(event) => chooseProfileImage(event.target.files?.[0])} className="sr-only"/></label>}{editing && <p className="mt-1 text-xs text-[#84746E]">JPEG, PNG, WebP or AVIF · up to 5 MB{profileImageFile ? ` · ${profileImageFile.name}` : ''}</p>}</div></div></div>
         <div className="p-5 sm:p-8"><h2 className="mb-4 text-lg font-semibold text-[#493B38]">Personal Profile</h2><div className="grid gap-4 sm:grid-cols-2"><Field label="Full name" value={draft.name} editing={editing} onChange={(value) => set('name', value)}/><Field label="Email address" value={profile.email} editing={false}/><Field label="Contact number" value={draft.phone ?? ''} editing={editing} onChange={(value) => set('phone', value)} type="tel"/><Field label="Address" value={draft.address ?? ''} editing={editing} onChange={(value) => set('address', value)}/></div></div>
       </section>
 
