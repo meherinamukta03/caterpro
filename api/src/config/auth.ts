@@ -88,6 +88,7 @@ export function createAuth() {
       accountLinking: {
         enabled: true,
         trustedProviders: ['google'],
+        updateUserInfoOnLink: false,
         // Better Auth's default local-email verification check stays enabled.
         // Google identities are linked only when Google verifies the email,
         // and the existing local account has also verified its email.
