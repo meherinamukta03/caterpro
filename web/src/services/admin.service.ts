@@ -1,0 +1,22 @@
+import { apiClient } from '@/lib/axios';
+import type { ApiSuccessEnvelope } from '@/types/domain';
+export interface AdminUser {id:string;name:string;email:string;role:string;image:string|null;phone:string;address:string;businessName:string;businessDescription:string;businessPhone:string;businessAddress:string;isActive:boolean;createdAt:string;emailVerified:boolean}
+export interface AdminPackage {id:string;name:string;summary:string;description:string;categoryId:string;categoryName:string;managerId:string;managerName:string;businessName:string;basePriceMinor:number;currency:string;capacity:{minGuests:number;maxGuests:number};menus:Array<{title:string;items:Array<{name:string;description?:string;imageUrl?:string;foodCategory?:string}>}>;images:Array<{url:string;alt?:string}>;approvalStatus:string;isVisible:boolean;createdAt:string}
+export interface AdminBooking {id:string;bookingNumber:string;customerName:string;customerEmail:string;managerId:string;packageName:string;eventName:string;eventDate:string;venue:string;guestCount:number;totalMinor:number;currency:string;status:string;paymentStatus:string;createdAt:string}
+export interface AdminTransaction {id:string;bookingId:string;bookingNumber:string;customerName:string;managerId:string;packageName:string;amountMinor:number;currency:string;provider:string;providerRef:string;status:string;paidAt:string;createdAt:string}
+async function get<T>(path:string,params?:Record<string,string>){const r=await apiClient.get<ApiSuccessEnvelope<T>>(path,{params});return r.data.data}
+export interface AdminOverview {stats:{customers:number;managers:number;packages:number;totalBookings:number;completedEvents:number;revenueMinor:number;successfulPayments:number;currency:string};recentBookings:AdminBooking[];bookingStatuses:Array<{status:string;count:number}>;monthlyRevenue:Array<{year:number;month:number;amountMinor:number}>}
+export const getAdminOverview=()=>get<AdminOverview>('/admin/overview');
+export const getAdminUsers=(role?:string,search='')=>get<AdminUser[]>('/admin/users',{...(role?{role}:{}),...(search?{search}:{})});
+export const getAdminManager=(id:string)=>get<AdminUser&{packages:Array<{name:string;approvalStatus:string;availability?:{isActive?:boolean};basePriceMinor:number;currency:string}>;bookingCount:number}>(`/admin/managers/${id}`);
+export async function updateAdminRole(id:string,role:string){const r=await apiClient.patch(`/admin/users/${encodeURIComponent(id)}/role`,{role});return r.data.data}
+export async function setManagerActive(id:string,isActive:boolean){const r=await apiClient.patch(`/admin/managers/${encodeURIComponent(id)}/active`,{isActive});return r.data.data}
+export const getAdminPackages=(search='')=>get<AdminPackage[]>('/admin/packages',search?{search}:undefined);
+export async function updateAdminPackage(id:string,payload:Record<string,unknown>){const r=await apiClient.patch(`/admin/packages/${encodeURIComponent(id)}`,payload);return r.data.data}
+export async function deleteAdminPackage(id:string){await apiClient.delete(`/admin/packages/${encodeURIComponent(id)}`)}
+export interface AdminCategory{id:string;name:string;slug:string;description:string;imageUrl:string|null;icon:string|null;isActive:boolean;sortOrder:number}
+export const getAdminCategories=()=>get<AdminCategory[]>('/admin/categories');
+export async function saveAdminCategory(data:Partial<AdminCategory>&{name:string}){const r=data.id?await apiClient.patch(`/admin/categories/${data.id}`,data):await apiClient.post('/admin/categories',data);return r.data.data}
+export async function deleteAdminCategory(id:string){await apiClient.delete(`/admin/categories/${id}`)}
+export const getAdminBookings=(params:Record<string,string>)=>get<AdminBooking[]>('/admin/bookings',params);
+export const getAdminTransactions=(status?:string)=>get<AdminTransaction[]>('/admin/transactions',status?{status}:undefined);

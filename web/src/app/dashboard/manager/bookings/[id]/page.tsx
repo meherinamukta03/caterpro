@@ -1,17 +1,4 @@
-import { PagePlaceholder } from '@/components/common/page-placeholder';
-
-export default async function ManagerBookingDetailPage({
-  params,
-}: {
-  params: Promise<{ id: string }>;
-}) {
-  const { id } = await params;
-
-  return (
-    <PagePlaceholder
-      title="Manage booking"
-      description={`Status progression and event details for booking ${id} will be shown here.`}
-      area="Manager dashboard"
-    />
-  );
-}
+'use client';
+import {useEffect,useState} from 'react';import {useParams} from 'next/navigation';import {toast} from 'sonner';import {getManagerBooking} from '@/services/manager.service';import {formatCurrencyMinor,formatDate} from '@/utils/format';
+type Detail={bookingNumber:string;customer:{name:string;email:string;phone:string};packageName:string;event:{name:string;type:string;date:string;startTime:string;venue:string;guestCount:number;notes?:string};pricing:{totalMinor:number;currency:string};status:string;paymentStatus:string;timeline:Array<{status:string;at:string;note?:string}>};
+export default function ManagerBookingDetailPage(){const {id}=useParams<{id:string}>();const [data,setData]=useState<Detail|null>(null);const [error,setError]=useState(false);useEffect(()=>{void getManagerBooking(id).then(v=>setData(v as unknown as Detail)).catch(()=>{setError(true);toast.error('Could not load this booking.')})},[id]);if(error)return <p className="rounded-xl bg-white p-6 text-sm">Booking unavailable.</p>;if(!data)return <p className="rounded-xl bg-white p-6">Loading booking…</p>;return <article className="space-y-5 rounded-3xl border border-[#E8D8C6] bg-white p-5 sm:p-7"><header><p className="text-xs font-semibold uppercase tracking-widest text-[#A65D6A]">Booking {data.bookingNumber}</p><h1 className="mt-2 text-2xl font-semibold text-[#493B38]">{data.event.name||data.packageName}</h1><p className="mt-1 text-sm text-[#766762]">{data.status} · Payment {data.paymentStatus}</p></header><div className="grid gap-5 sm:grid-cols-2"><section className="rounded-xl bg-[#FAF7F3] p-4"><h2 className="font-semibold">Customer</h2><p className="mt-2 text-sm">{data.customer.name}</p><p className="text-sm">{data.customer.email}</p><p className="text-sm">{data.customer.phone}</p></section><section className="rounded-xl bg-[#FAF7F3] p-4"><h2 className="font-semibold">Event</h2><p className="mt-2 text-sm">{data.event.type} · {formatDate(data.event.date)} at {data.event.startTime}</p><p className="text-sm">{data.event.venue} · {data.event.guestCount} guests</p></section></div><section><h2 className="font-semibold text-[#493B38]">Package & booking amount</h2><p className="mt-2 text-sm">{data.packageName} · {formatCurrencyMinor(data.pricing.totalMinor,data.pricing.currency)}</p></section>{data.event.notes&&<section><h2 className="font-semibold">Customer notes</h2><p className="mt-1 text-sm text-[#766762]">{data.event.notes}</p></section>}<section><h2 className="font-semibold">Status history</h2><ol className="mt-3 space-y-2">{data.timeline.map((x,i)=><li key={i} className="flex gap-3 text-sm"><span className="size-2 mt-1.5 rounded-full bg-[#A65D6A]"/><span><b>{x.status}</b> · {formatDate(x.at)} {x.note}</span></li>)}</ol></section></article>}

@@ -1,11 +1,3 @@
-import { PagePlaceholder } from '@/components/common/page-placeholder';
-
-export default function ManagerPaymentsPage() {
-  return (
-    <PagePlaceholder
-      title="Transactions"
-      description="Read-only payment history and transaction monitoring. Managers cannot manually mark payments as paid."
-      area="Manager dashboard"
-    />
-  );
-}
+'use client';
+import {useEffect,useState} from 'react';import {toast} from 'sonner';import {getManagerPayments,type ManagerPayment} from '@/services/manager.service';import {formatCurrencyMinor,formatDate} from '@/utils/format';
+export default function ManagerPaymentsPage(){const [rows,setRows]=useState<ManagerPayment[]>([]);const [loading,setLoading]=useState(true);useEffect(()=>{void getManagerPayments().then(setRows).catch(()=>toast.error('Could not load payment history.')).finally(()=>setLoading(false))},[]);const paid=rows.filter(r=>r.status==='PAID');const total=paid.reduce((sum,r)=>sum+r.amountMinor,0);const currency=rows[0]?.currency||'BDT';return <section className="space-y-5"><header><h1 className="text-2xl font-semibold text-[#493B38]">Payment & Revenue</h1><p className="mt-1 text-sm text-[#766762]">Verified payment records. This view is read only.</p></header><div className="rounded-2xl border border-[#E8D8C6] bg-white p-5"><p className="text-sm text-[#766762]">Verified revenue received</p><p className="mt-1 text-2xl font-semibold text-[#854653]">{formatCurrencyMinor(total,currency)}</p><p className="mt-1 text-xs text-[#84746E]">Only successful Stripe webhook verified payments are counted.</p></div>{loading?<p className="rounded-xl bg-white p-5">Loading payments…</p>:rows.length===0?<p className="rounded-2xl border border-[#E8D8C6] bg-white p-8 text-center text-sm text-[#766762]">No payment records yet.</p>:<div className="overflow-x-auto rounded-2xl border border-[#E8D8C6] bg-white"><table className="w-full min-w-[650px] text-left text-sm"><thead className="bg-[#FAF7F3] text-xs uppercase text-[#766762]"><tr>{['Date','Booking','Customer','Amount','Status','Stripe reference'].map(x=><th key={x} className="px-4 py-3">{x}</th>)}</tr></thead><tbody className="divide-y divide-[#F0E8E0]">{rows.map(r=><tr key={r.id}><td className="px-4 py-3">{formatDate(r.paidAt||r.createdAt)}</td><td className="px-4 py-3">{r.bookingNumber} · {r.packageName}</td><td className="px-4 py-3">{r.customerName}</td><td className="px-4 py-3 font-medium">{formatCurrencyMinor(r.amountMinor,r.currency)}</td><td className="px-4 py-3">{r.status}</td><td className="px-4 py-3 font-mono text-xs">{r.providerRef||'—'}</td></tr>)}</tbody></table></div>}</section>}

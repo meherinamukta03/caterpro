@@ -48,6 +48,16 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
     { label: 'Payment & Revenue', href: '/dashboard/manager/payments', icon: CreditCard },
     { label: 'My Profile', href: profileHref, icon: UserRound },
     { label: 'Back to Home', href: '/', icon: Home },
+  ] : role === 'ADMIN' ? [
+    { label: 'Dashboard Overview', href: ownDashboard, icon: LayoutDashboard },
+    { label: 'Manage Managers', href: '/dashboard/admin/managers', icon: BriefcaseBusiness },
+    { label: 'Manage Customers', href: '/dashboard/admin/customers', icon: UserRound },
+    { label: 'Manage Packages', href: '/dashboard/admin/packages', icon: Search },
+    { label: 'Manage Categories', href: '/dashboard/admin/categories', icon: ClipboardList },
+    { label: 'Manage Bookings', href: '/dashboard/admin/bookings', icon: CalendarDays },
+    { label: 'Manage Transactions', href: '/dashboard/admin/transactions', icon: CreditCard },
+    { label: 'My Profile', href: profileHref, icon: UserRound },
+    { label: 'Back to Home', href: '/', icon: Home },
   ] : [
     { label: 'Dashboard', href: ownDashboard, icon: LayoutDashboard },
     { label: 'My Profile', href: profileHref, icon: UserRound },
