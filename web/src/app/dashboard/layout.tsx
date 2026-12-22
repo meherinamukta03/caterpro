@@ -1,6 +1,6 @@
 'use client';
 
-import { BriefcaseBusiness, CalendarDays, ClipboardList, CreditCard, Home, LayoutDashboard, LoaderCircle, LogOut, Search, UserRound } from 'lucide-react';
+import { Bot, BriefcaseBusiness, CalendarDays, ClipboardList, CreditCard, Home, LayoutDashboard, LoaderCircle, LogOut, Search, UserRound } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useState, type ReactNode } from 'react';
@@ -38,6 +38,7 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
     { label: 'Explore Catering Packages', href: '/dashboard/customer/packages', icon: Search },
     { label: 'My Bookings', href: '/dashboard/customer/bookings', icon: CalendarDays },
     { label: 'Payment History', href: '/dashboard/customer/payments', icon: CreditCard },
+    { label: 'CaterPro Assistant', href: '/dashboard/customer/assistant', icon: Bot },
     { label: 'My Profile', href: profileHref, icon: UserRound },
     { label: 'Back to Home', href: '/', icon: Home },
   ] : role === 'MANAGER' ? [
