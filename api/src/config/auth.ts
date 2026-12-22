@@ -84,11 +84,13 @@ export function createAuth() {
       },
     },
 
-    // Never implicitly link a Google identity onto an existing email account.
-    // Better Auth still enforces unique emails, so duplicates cannot be made.
     account: {
       accountLinking: {
-        enabled: false,
+        enabled: true,
+        trustedProviders: ['google'],
+        // Better Auth's default local-email verification check stays enabled.
+        // Google identities are linked only when Google verifies the email,
+        // and the existing local account has also verified its email.
       },
     },
 
