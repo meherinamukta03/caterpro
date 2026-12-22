@@ -14,6 +14,7 @@ const envSchema = z.object({
   GOOGLE_CLIENT_SECRET: z.string().trim().optional(),
   STRIPE_SECRET_KEY: z.string().trim().optional(),
   STRIPE_WEBHOOK_SECRET: z.string().trim().optional(),
+  GEMINI_API_KEY: z.string().trim().optional(),
 });
 
 export interface Env {
@@ -29,6 +30,7 @@ export interface Env {
   googleClientSecret?: string;
   stripeSecretKey?: string;
   stripeWebhookSecret?: string;
+  geminiApiKey?: string;
 }
 
 export function parseEnv(source: NodeJS.ProcessEnv = process.env): Env {
@@ -61,6 +63,7 @@ export function parseEnv(source: NodeJS.ProcessEnv = process.env): Env {
     googleClientSecret: result.data.GOOGLE_CLIENT_SECRET || undefined,
     stripeSecretKey: result.data.STRIPE_SECRET_KEY || undefined,
     stripeWebhookSecret: result.data.STRIPE_WEBHOOK_SECRET || undefined,
+    geminiApiKey: result.data.GEMINI_API_KEY || undefined,
   };
 }
 
