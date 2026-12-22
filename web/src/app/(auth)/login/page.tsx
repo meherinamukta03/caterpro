@@ -9,7 +9,8 @@ import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 
 import { ROLE_DASHBOARD_HOME, ROLES, type Role } from '@/constants/roles';
-import { signIn, useSession } from '@/lib/auth-client';
+import { getAuthReturnUrls, signIn, useSession } from '@/lib/auth-client';
+import { AuthDivider, GoogleAuthButton } from '@/components/auth/GoogleAuthButton';
 
 const schema = z.object({
   email: z.string().trim().email('Enter a valid email address.'),
@@ -31,11 +32,22 @@ function LoginForm() {
   const { register, handleSubmit, formState: { errors } } = useForm<Values>({ resolver: zodResolver(schema) });
 
   useEffect(() => {
+    const oauthError = params.get('error');
+    if (oauthError) {
+      const messages: Record<string, string> = {
+        unable_to_link_account: 'Google returned successfully, but Feastify could not save the Google account link. Please retry; if it continues, contact support with error code unable_to_link_account.',
+        account_not_linked: 'This email already has a Feastify account that is not verified. Sign in with its password and verify that email before linking Google.',
+        account_already_linked_to_different_user: 'This Google account is already linked to another Feastify account.',
+        email_does_not_match: 'The Google email does not match the Feastify account being linked.',
+        access_denied: 'Google sign in was cancelled.',
+      };
+      setFormError(messages[oauthError] || `Google sign in could not be completed (${oauthError}). Please try again.`);
+    }
     if (!isPending && data?.user) {
       const role = roleOf((data.user as { role?: unknown }).role) ?? 'CUSTOMER';
       router.replace(ROLE_DASHBOARD_HOME[role]);
     }
-  }, [data, isPending, router]);
+  }, [data, isPending, params, router]);
 
   async function submit(values: Values) {
     setBusy(true); setFormError('');
@@ -57,7 +69,7 @@ function LoginForm() {
   async function google() {
     setFormError(''); setBusy(true);
     try {
-      const result = await signIn.social({ provider: 'google', callbackURL: '/' });
+      const result = await signIn.social({ provider: 'google', ...getAuthReturnUrls() });
       if (result.error) { setFormError(result.error.message || 'Google sign in failed.'); setBusy(false); }
     } catch {
       setFormError('Unable to reach Feastify. Check your connection and try again.'); setBusy(false);
@@ -72,8 +84,8 @@ function LoginForm() {
       {formError && <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-800">{formError}</p>}
       <button disabled={busy} className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#854653] px-4 py-3 font-semibold text-white disabled:opacity-60">{busy && <LoaderCircle size={17} className="animate-spin"/>}Sign in</button>
     </form>
-    <div className="my-5 flex items-center gap-3 text-xs text-[#766762]"><span className="h-px flex-1 bg-[#E8D8C6]"/>OR<span className="h-px flex-1 bg-[#E8D8C6]"/></div>
-    <button onClick={google} disabled={busy} className="w-full rounded-xl border border-[#D9C8B9] px-4 py-3 font-medium hover:bg-[#FAF7F3] disabled:opacity-60">Continue with Google</button>
+    <AuthDivider/>
+    <GoogleAuthButton label="Continue with Google" busy={busy} onClick={() => void google()}/>
     <p className="mt-6 text-center text-sm text-[#766762]">New to Feastify? <Link className="font-semibold text-[#854653]" href="/register">Create an account</Link></p>
   </section></main>;
 }

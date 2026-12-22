@@ -5,11 +5,13 @@ import { Eye, EyeOff, LoaderCircle } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import type { ReactNode } from 'react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 
-import { signUp } from '@/lib/auth-client';
+import { AuthDivider, GoogleAuthButton } from '@/components/auth/GoogleAuthButton';
+import { getAuthReturnUrls, signIn, signUp, useSession } from '@/lib/auth-client';
+import { ROLE_DASHBOARD_HOME, ROLES, type Role } from '@/constants/roles';
 
 const schema = z.object({
   name: z.string().trim().min(2, 'Name must be at least 2 characters.').max(80),
@@ -25,6 +27,13 @@ export default function RegisterPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<{ error: boolean; text: string } | null>(null);
+  const { data: session } = useSession();
+  useEffect(() => {
+    if (!session?.user) return;
+    const roleValue = (session.user as { role?: unknown }).role;
+    const role = ROLES.find((candidate): candidate is Role => candidate === roleValue) ?? 'CUSTOMER';
+    router.replace(ROLE_DASHBOARD_HOME[role]);
+  }, [router, session]);
   const { register, handleSubmit, formState: { errors } } = useForm<Values>({ resolver: zodResolver(schema) });
 
   async function submit(values: Values) {
@@ -43,6 +52,16 @@ export default function RegisterPage() {
     }
   }
 
+  async function google() {
+    setBusy(true); setMessage(null);
+    try {
+      const result = await signIn.social({ provider: 'google', ...getAuthReturnUrls() });
+      if (result.error) { setMessage({ error: true, text: result.error.message || 'Google sign up failed.' }); setBusy(false); }
+    } catch {
+      setMessage({ error: true, text: 'Unable to reach Feastify. Check your connection and try again.' }); setBusy(false);
+    }
+  }
+
   return <main className="mx-auto flex min-h-[72vh] max-w-lg items-center px-4 py-12"><section className="w-full rounded-3xl border border-[#E8D8C6] bg-white p-7 shadow-sm sm:p-9">
     <p className="text-sm font-semibold uppercase tracking-widest text-[#A65D6A]">Join Feastify</p><h1 className="mt-2 text-3xl font-semibold text-[#493B38]">Create your account</h1><p className="mt-2 text-sm text-[#766762]">Sign up as a customer to plan your next event.</p>
     <form className="mt-7 space-y-4" onSubmit={handleSubmit(submit)} noValidate>
@@ -54,6 +73,8 @@ export default function RegisterPage() {
       {message && <p role={message.error ? 'alert' : 'status'} className={`rounded-xl p-3 text-sm ${message.error ? 'bg-red-50 text-red-800' : 'bg-green-50 text-green-800'}`}>{message.text}</p>}
       <button disabled={busy} className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#854653] px-4 py-3 font-semibold text-white disabled:opacity-60">{busy && <LoaderCircle size={17} className="animate-spin"/>}Create customer account</button>
     </form>
+    <AuthDivider/>
+    <GoogleAuthButton label="Sign up with Google" busy={busy} onClick={() => void google()}/>
     <p className="mt-6 text-center text-sm text-[#766762]">Already registered? <Link className="font-semibold text-[#854653]" href="/login">Sign in</Link></p>
   </section></main>;
 }
