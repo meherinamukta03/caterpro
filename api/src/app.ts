@@ -23,6 +23,9 @@ export async function createApp(): Promise<Express> {
   // This is the single source of truth for sign-up, sign-in, OAuth and sessions.
   app.all('/api/auth/*', toNodeHandler(auth.handler));
 
+  // Stripe requires the untouched request body to verify webhook signatures.
+  app.use('/api/payments/webhook', express.raw({ type: 'application/json', limit: '1mb' }));
+
   app.use(express.json());
 
   app.use(healthRoutes);

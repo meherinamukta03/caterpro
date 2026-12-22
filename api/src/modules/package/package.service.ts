@@ -1,6 +1,8 @@
 import { Types } from 'mongoose';
 
 import { connectDatabase } from '../../config/db.js';
+import { getAuth } from '../../config/auth.js';
+import { AppError } from '../../utils/app-error.js';
 import type { PaginationMeta } from '../../types/index.js';
 import { CategoryModel } from '../category/category.model.js';
 
@@ -11,6 +13,7 @@ import type {
   PackageService,
   PackageSort,
 } from './package.interface.js';
+import type { CreatePackageInput, UpdatePackageInput } from './package.validation.js';
 import { PackageModel } from './package.model.js';
 
 const FEATURED_LIMIT = 6;
@@ -250,7 +253,186 @@ async function list(query: PackageListQuery): Promise<PackageListResult> {
   };
 }
 
+async function getPublicById(id: string) {
+  await connectDatabase();
+  if (!Types.ObjectId.isValid(id)) throw new AppError('Package not found.', 404, 'PACKAGE_NOT_FOUND');
+  const pkg = await PackageModel.findOne({ _id: id, approvalStatus: 'APPROVED', 'availability.isActive': true, deletedAt: null }).lean() as unknown as (PackageDoc & {
+    description?: string | null; pricing?: PackageDoc['pricing'] & { type?: string; extraGuestPriceMinor?: number | null };
+    menus?: Array<{ _id?: unknown; title: string; items: Array<{ _id?: unknown; name: string; description?: string | null; imageUrl?: string | null; foodCategory?: string }> }>;
+    inclusions?: string[]; exclusions?: string[]; tags?: string[]; leadTimeHours?: number; durationHours?: number | null; serviceAreas?: string[]; createdBy?: unknown;
+  }) | null;
+  if (!pkg) throw new AppError('Package not found.', 404, 'PACKAGE_NOT_FOUND');
+  const categoryNames = await getCategoryNames([pkg.categoryId]);
+  const managerId = idToString(pkg.createdBy);
+  let manager: Record<string, unknown> | null = null;
+  if (managerId) {
+    const ctx = await getAuth().$context;
+    manager = await ctx.adapter.findOne<Record<string, unknown>>({ model: 'user', where: [{ field: 'id', value: managerId }] });
+  }
+  const categoryName = categoryNames.get(idToString(pkg.categoryId)) ?? 'Catering';
+  const menuItems = (pkg.menus ?? []).flatMap((menu, menuIndex) => menu.items.map((item, itemIndex) => ({
+    id: idToString(item._id) || `${menuIndex}-${itemIndex}`,
+    name: item.name,
+    description: item.description ?? '',
+    foodCategory: item.foodCategory ?? menu.title,
+    imageUrl: item.imageUrl ?? null,
+    imageAlt: item.name,
+  })));
+  const image = pkg.images?.find((item) => item.isPrimary) ?? pkg.images?.[0];
+  const minGuests = pkg.capacity?.minGuests ?? 1;
+  const maxGuests = pkg.capacity?.maxGuests ?? minGuests;
+  return {
+    id: idToString(pkg._id), name: pkg.name, slug: pkg.slug, summary: pkg.summary,
+    description: pkg.description ?? pkg.summary, categoryName,
+    pricePerPerson: pkg.basePriceMinor / 100, currency: pkg.currency,
+    minGuests, maxGuests, isFeatured: pkg.isFeatured ?? false,
+    images: (pkg.images ?? []).map((item) => ({ url: item.url, alt: item.alt ?? null })),
+    menuItems,
+    business: {
+      id: managerId,
+      businessName: typeof manager?.businessName === 'string' ? manager.businessName : categoryName,
+      managerName: typeof manager?.name === 'string' ? manager.name : 'Catering Manager',
+      imageUrl: typeof manager?.businessImage === 'string' ? manager.businessImage : null,
+      imageAlt: null,
+      phone: typeof manager?.businessPhone === 'string' ? manager.businessPhone : '',
+      email: typeof manager?.email === 'string' ? manager.email : '',
+      address: typeof manager?.businessAddress === 'string' ? manager.businessAddress : '',
+    },
+    additionalInfo: {
+      leadTime: `${pkg.leadTimeHours ?? 0} hours`,
+      serviceDuration: pkg.durationHours ? `${pkg.durationHours} hours` : 'To be confirmed',
+      serviceAreas: pkg.serviceAreas ?? [], inclusions: pkg.inclusions ?? [], exclusions: pkg.exclusions ?? [], tags: pkg.tags ?? [],
+    },
+    priceType: pkg.pricing?.type ?? 'PER_PERSON',
+    extraGuestPriceMinor: pkg.pricing?.extraGuestPriceMinor ?? null,
+    primaryImage: image?.url ?? null,
+  };
+}
+
+function serializeManagedPackage(pkg: Record<string, any>, categoryName: string) {
+  return {
+    id: idToString(pkg._id),
+    categoryId: idToString(pkg.categoryId),
+    categoryName,
+    name: pkg.name,
+    slug: pkg.slug,
+    summary: pkg.summary,
+    description: pkg.description ?? '',
+    basePriceMinor: pkg.basePriceMinor,
+    currency: pkg.currency,
+    pricing: pkg.pricing,
+    menus: (pkg.menus ?? []).map((menu: Record<string, any>) => ({
+      id: idToString(menu._id),
+      title: menu.title,
+      items: (menu.items ?? []).map((item: Record<string, any>) => ({
+        id: idToString(item._id),
+        name: item.name,
+        description: item.description ?? '',
+        imageUrl: item.imageUrl ?? '',
+        foodCategory: item.foodCategory ?? 'Main Course',
+      })),
+    })),
+    inclusions: pkg.inclusions ?? [],
+    exclusions: pkg.exclusions ?? [],
+    images: pkg.images ?? [],
+    capacity: pkg.capacity,
+    leadTimeHours: pkg.leadTimeHours,
+    durationHours: pkg.durationHours ?? null,
+    serviceAreas: pkg.serviceAreas ?? [],
+    availability: pkg.availability,
+    approvalStatus: pkg.approvalStatus,
+    isFeatured: pkg.isFeatured ?? false,
+    createdAt: pkg.createdAt,
+    updatedAt: pkg.updatedAt,
+  };
+}
+
+async function getManagedPackage(id: string, managerId: string) {
+  await connectDatabase();
+  if (!Types.ObjectId.isValid(id)) throw new AppError('Package not found.', 404, 'PACKAGE_NOT_FOUND');
+  const pkg = await PackageModel.findOne({ _id: id, createdBy: managerId, deletedAt: null }).lean() as unknown as Record<string, any> | null;
+  if (!pkg) throw new AppError('Package not found.', 404, 'PACKAGE_NOT_FOUND');
+  const names = await getCategoryNames([pkg.categoryId]);
+  return serializeManagedPackage(pkg, names.get(idToString(pkg.categoryId)) ?? 'Catering');
+}
+
+async function listManagedPackages(managerId: string) {
+  await connectDatabase();
+  const docs = await PackageModel.find({ createdBy: managerId, deletedAt: null }).sort({ createdAt: -1 }).lean() as unknown as Array<Record<string, any>>;
+  const names = await getCategoryNames(docs.map((item) => item.categoryId));
+  return docs.map((doc) => serializeManagedPackage(doc, names.get(idToString(doc.categoryId)) ?? 'Catering'));
+}
+
+function packageSlug(name: string) {
+  const base = name.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 80) || 'catering-package';
+  return `${base}-${Date.now().toString(36)}`;
+}
+
+async function validateCategory(categoryId: string) {
+  if (!Types.ObjectId.isValid(categoryId)) throw new AppError('Choose a valid catering category.', 400, 'INVALID_CATEGORY');
+  const category = await CategoryModel.findOne({ _id: categoryId, isActive: true, deletedAt: null }).select('_id').lean();
+  if (!category) throw new AppError('That catering category is unavailable.', 400, 'INVALID_CATEGORY');
+}
+
+async function createManagedPackage(input: CreatePackageInput, managerId: string) {
+  await connectDatabase();
+  await validateCategory(input.categoryId);
+  const maxGuests = input.capacity.maxGuests;
+  if (input.capacity.minGuests > maxGuests) throw new AppError('Minimum guests cannot exceed maximum guests.', 400, 'INVALID_CAPACITY');
+  const created = await PackageModel.create({
+    ...input,
+    slug: packageSlug(input.name),
+    createdBy: managerId,
+    approvalStatus: 'PENDING',
+    isFeatured: false,
+    featuredRank: 0,
+    availability: { isActive: true, unavailableDates: [], weeklyBlackout: [] },
+  });
+  return getManagedPackage(String(created._id), managerId);
+}
+
+async function updateManagedPackage(id: string, input: UpdatePackageInput, managerId: string) {
+  await connectDatabase();
+  if (!Types.ObjectId.isValid(id)) throw new AppError('Package not found.', 404, 'PACKAGE_NOT_FOUND');
+  if (input.categoryId) await validateCategory(input.categoryId);
+  if (input.capacity && input.capacity.minGuests > input.capacity.maxGuests) {
+    throw new AppError('Minimum guests cannot exceed maximum guests.', 400, 'INVALID_CAPACITY');
+  }
+  const exists = await PackageModel.findOne({ _id: id, createdBy: managerId, deletedAt: null }).select('_id').lean();
+  if (!exists) throw new AppError('Package not found.', 404, 'PACKAGE_NOT_FOUND');
+  const result = await PackageModel.updateOne(
+    { _id: id, createdBy: managerId, deletedAt: null },
+    { $set: { ...input, approvalStatus: 'PENDING' } },
+  );
+  if (result.matchedCount !== 1) throw new AppError('Package not found.', 404, 'PACKAGE_NOT_FOUND');
+  return getManagedPackage(id, managerId);
+}
+
+async function deleteManagedPackage(id: string, managerId: string) {
+  await connectDatabase();
+  if (!Types.ObjectId.isValid(id)) throw new AppError('Package not found.', 404, 'PACKAGE_NOT_FOUND');
+  const result = await PackageModel.updateOne(
+    { _id: id, createdBy: managerId, deletedAt: null },
+    { $set: { deletedAt: new Date(), 'availability.isActive': false } },
+  );
+  if (result.modifiedCount !== 1) throw new AppError('Package not found.', 404, 'PACKAGE_NOT_FOUND');
+  return { id, deleted: true };
+}
+
 export const packageService = {
   getFeatured,
   list,
-} satisfies Pick<PackageService, 'getFeatured' | 'list'>;
+  getPublicById,
+  getManagedPackage,
+  listManagedPackages,
+  createManagedPackage,
+  updateManagedPackage,
+  deleteManagedPackage,
+} satisfies Pick<PackageService, 'getFeatured' | 'list'> & {
+  getPublicById: (id: string) => Promise<unknown>;
+  getManagedPackage: (id: string, managerId: string) => Promise<unknown>;
+  listManagedPackages: (managerId: string) => Promise<unknown[]>;
+  createManagedPackage: (input: CreatePackageInput, managerId: string) => Promise<unknown>;
+  updateManagedPackage: (id: string, input: UpdatePackageInput, managerId: string) => Promise<unknown>;
+  deleteManagedPackage: (id: string, managerId: string) => Promise<{ id: string; deleted: boolean }>;
+};

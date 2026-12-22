@@ -1,33 +1,33 @@
 import { z } from 'zod';
 
 export const createBookingSchema = z.object({
-  packageId: z.string().min(1),
+  packageId: z.string().regex(/^[a-f\d]{24}$/i),
   event: z.object({
-    name: z.string().min(2),
+    name: z.string().trim().min(2).max(120),
     type: z.enum(['WEDDING', 'CORPORATE', 'BIRTHDAY', 'OTHER']),
-    date: z.string(),
+    date: z.string().min(10).max(40),
     startTime: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/),
     endTime: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/).optional(),
-    venue: z.string().min(1),
-    guestCount: z.number().int().positive(),
-    notes: z.string().optional(),
+    venue: z.string().trim().min(3).max(300),
+    guestCount: z.number().int().positive().max(10000),
+    notes: z.string().max(2000).optional(),
   }),
   contact: z.object({
-    name: z.string().min(2),
+    name: z.string().trim().min(2).max(80),
     email: z.string().email(),
-    phone: z.string().min(8),
+    phone: z.string().trim().min(8).max(30),
   }),
 });
 
 export const updateBookingSchema = createBookingSchema.partial();
 
 export const changeStatusSchema = z.object({
-  status: z.enum(['CONFIRMED', 'IN_PROGRESS', 'COMPLETED', 'REJECTED']),
+  status: z.enum(['CONFIRMED', 'PREPARATION', 'IN_PROGRESS', 'COMPLETED', 'REJECTED']),
   note: z.string().optional(),
 });
 
 export const cancelBookingSchema = z.object({
-  reason: z.string().min(1),
+  reason: z.string().trim().max(500).optional(),
 });
 
 export const rescheduleSchema = z.object({

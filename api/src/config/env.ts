@@ -12,6 +12,8 @@ const envSchema = z.object({
   BETTER_AUTH_URL: z.string().url().default('http://localhost:5000'),
   GOOGLE_CLIENT_ID: z.string().trim().optional(),
   GOOGLE_CLIENT_SECRET: z.string().trim().optional(),
+  STRIPE_SECRET_KEY: z.string().trim().optional(),
+  STRIPE_WEBHOOK_SECRET: z.string().trim().optional(),
 });
 
 export interface Env {
@@ -25,6 +27,8 @@ export interface Env {
   betterAuthUrl: string;
   googleClientId?: string;
   googleClientSecret?: string;
+  stripeSecretKey?: string;
+  stripeWebhookSecret?: string;
 }
 
 export function parseEnv(source: NodeJS.ProcessEnv = process.env): Env {
@@ -55,6 +59,8 @@ export function parseEnv(source: NodeJS.ProcessEnv = process.env): Env {
     betterAuthUrl: result.data.BETTER_AUTH_URL,
     googleClientId: result.data.GOOGLE_CLIENT_ID || undefined,
     googleClientSecret: result.data.GOOGLE_CLIENT_SECRET || undefined,
+    stripeSecretKey: result.data.STRIPE_SECRET_KEY || undefined,
+    stripeWebhookSecret: result.data.STRIPE_WEBHOOK_SECRET || undefined,
   };
 }
 

@@ -1,8 +1,10 @@
 import { z } from 'zod';
 
 const menuItemSchema = z.object({
-  name: z.string().min(1),
-  description: z.string().optional(),
+  name: z.string().trim().min(1).max(120),
+  imageUrl: z.string().url().nullable().optional(),
+  description: z.string().trim().max(500).optional(),
+  foodCategory: z.enum(['Main Course', 'Appetizer', 'Dessert', 'Beverage']).default('Main Course'),
 });
 
 export const createPackageSchema = z.object({
@@ -10,6 +12,7 @@ export const createPackageSchema = z.object({
   name: z.string().min(2).max(120),
   summary: z.string().min(10).max(300),
   description: z.string().optional(),
+  images: z.array(z.object({ url: z.string().url(), alt: z.string().max(200).optional(), isPrimary: z.boolean().default(false) })).max(10).default([]),
   basePriceMinor: z.number().int().nonnegative(),
   currency: z.string().length(3),
   pricing: z.object({
@@ -36,6 +39,9 @@ export const createPackageSchema = z.object({
   durationHours: z.number().int().positive().optional(),
   serviceAreas: z.array(z.string()).default([]),
   tags: z.array(z.string()).default([]),
+}).refine((value) => value.capacity.minGuests <= value.capacity.maxGuests, {
+  message: 'Minimum guests cannot exceed maximum guests.',
+  path: ['capacity', 'maxGuests'],
 });
 
 export const updatePackageSchema = createPackageSchema.partial();

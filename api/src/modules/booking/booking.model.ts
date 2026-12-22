@@ -4,11 +4,11 @@ const timelineEntrySchema = new Schema(
   {
     status: {
       type: String,
-      enum: ['PENDING', 'CONFIRMED', 'IN_PROGRESS', 'COMPLETED', 'CANCELLED', 'REJECTED'],
+      enum: ['PENDING', 'CONFIRMED', 'PREPARATION', 'IN_PROGRESS', 'COMPLETED', 'CANCELLED', 'REJECTED'],
       required: true,
     },
     at: { type: Date, required: true, default: Date.now },
-    by: { type: Schema.Types.ObjectId, ref: 'User', required: true },
+    by: { type: String, required: true },
     note: { type: String, default: null },
   },
   { _id: true },
@@ -17,7 +17,8 @@ const timelineEntrySchema = new Schema(
 const bookingSchema = new Schema(
   {
     bookingNumber: { type: String, required: true, unique: true },
-    customerId: { type: Schema.Types.ObjectId, ref: 'User', required: true },
+    // BetterAuth owns user records and uses string IDs.
+    customerId: { type: String, required: true },
     packageId: { type: Schema.Types.ObjectId, ref: 'Package', required: true },
     packageSnapshot: {
       name: { type: String, required: true },
@@ -50,7 +51,7 @@ const bookingSchema = new Schema(
     },
     status: {
       type: String,
-      enum: ['PENDING', 'CONFIRMED', 'IN_PROGRESS', 'COMPLETED', 'CANCELLED', 'REJECTED'],
+      enum: ['PENDING', 'CONFIRMED', 'PREPARATION', 'IN_PROGRESS', 'COMPLETED', 'CANCELLED', 'REJECTED'],
       default: 'PENDING',
       required: true,
     },
@@ -61,7 +62,7 @@ const bookingSchema = new Schema(
       required: true,
     },
     paymentId: { type: Schema.Types.ObjectId, ref: 'Payment', default: null },
-    assignedManagerId: { type: Schema.Types.ObjectId, ref: 'User', default: null },
+    assignedManagerId: { type: String, default: null },
     contact: {
       name: { type: String, required: true },
       email: { type: String, required: true },
@@ -71,7 +72,7 @@ const bookingSchema = new Schema(
     cancellation: {
       reason: { type: String, default: null },
       cancelledAt: { type: Date, default: null },
-      cancelledBy: { type: Schema.Types.ObjectId, ref: 'User', default: null },
+      cancelledBy: { type: String, default: null },
       refundAmountMinor: { type: Number, default: null },
     },
     deletedAt: { type: Date, default: null },

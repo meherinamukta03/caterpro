@@ -73,6 +73,13 @@ export function createAuth() {
           input: false,
           returned: true,
         },
+        phone: { type: 'string', required: false, input: false, returned: true },
+        address: { type: 'string', required: false, input: false, returned: true },
+        businessName: { type: 'string', required: false, input: false, returned: true },
+        businessDescription: { type: 'string', required: false, input: false, returned: true },
+        businessPhone: { type: 'string', required: false, input: false, returned: true },
+        businessAddress: { type: 'string', required: false, input: false, returned: true },
+        businessImage: { type: 'string', required: false, input: false, returned: true },
       },
     },
 

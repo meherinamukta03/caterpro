@@ -1,6 +1,7 @@
 import type { RequestHandler } from 'express';
 
 import { sendError, sendSuccess } from '../../utils/response.js';
+import { asyncHandler } from '../../utils/async-handler.js';
 
 import { packageService } from './package.service.js';
 import { packageQuerySchema } from './package.validation.js';
@@ -67,12 +68,19 @@ const featured: RequestHandler = async (_req, res) => {
   }
 };
 
+const detail: RequestHandler = asyncHandler(async (req, res) => {
+  const pkg = await packageService.getPublicById(req.params.id ?? '');
+  sendSuccess(res, pkg, { message: 'Package details retrieved' });
+});
+
 export const packageController = {
   list,
   featured,
-} satisfies { list: RequestHandler; featured: RequestHandler };
+  detail,
+} satisfies { list: RequestHandler; featured: RequestHandler; detail: RequestHandler };
 
 export interface PackageController {
   list: RequestHandler;
   featured: RequestHandler;
+  detail: RequestHandler;
 }

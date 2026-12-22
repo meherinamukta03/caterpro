@@ -28,7 +28,7 @@ const singleLine = (min: number, max: number, label: string) =>
   z.preprocess(
     (value) => (typeof value === 'string' ? sanitizeSingleLine(value) : value),
     z
-      .string({ required_error: `${label} is required.` })
+      .string({ error: `${label} is required.` })
       .min(min, `${label} must be at least ${min} characters.`)
       .max(max, `${label} must be ${max} characters or fewer.`),
   );
@@ -51,7 +51,7 @@ export const contactMessageSchema = z.object({
   email: z.preprocess(
     (value) => (typeof value === 'string' ? sanitizeSingleLine(value) : value),
     z
-      .string({ required_error: 'Email address is required.' })
+      .string({ error: 'Email address is required.' })
       .email('Enter a valid email address.')
       .max(254, 'Email address must be 254 characters or fewer.'),
   ),
@@ -60,7 +60,7 @@ export const contactMessageSchema = z.object({
   message: z.preprocess(
     (value) => (typeof value === 'string' ? sanitizeMultiLine(value) : value),
     z
-      .string({ required_error: 'Message is required.' })
+      .string({ error: 'Message is required.' })
       .min(10, 'Message must be at least 10 characters.')
       .max(2000, 'Message must be 2000 characters or fewer.'),
   ),
