@@ -87,6 +87,24 @@ export async function getFeaturedPackages(signal?: AbortSignal): Promise<Package
   return Array.isArray(response.data.data) ? response.data.data : [];
 }
 
+export function getCategoryApiErrorMessage(error: unknown): string {
+  if (isAxiosError(error)) {
+    if (!error.response) {
+      return 'Unable to reach the category service. Check your connection and try again.';
+    }
+    if (error.response.status === 503) {
+      return 'Categories are temporarily unavailable. Please try again shortly.';
+    }
+
+    const serverMessage = (
+      error.response.data as { error?: { message?: string } } | undefined
+    )?.error?.message;
+    if (serverMessage) return serverMessage;
+  }
+
+  return 'We could not load catering categories right now. Please try again.';
+}
+
 export async function getPublicCategories(signal?: AbortSignal): Promise<PublicCategory[]> {
   const response = await apiClient.get<ApiSuccessEnvelope<PublicCategory[]>>(
     API_ROUTES.CATEGORIES,

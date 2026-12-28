@@ -6,7 +6,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 
-import { isImgBBDirectImageUrl } from '@/constants/images';
+import { isConfiguredImageUrl } from '@/constants/images';
 import { PUBLIC_ROUTES } from '@/constants/routes';
 import type { PackageSummary } from '@/types/domain';
 import { formatPackagePrice } from '@/utils/format';
@@ -64,7 +64,7 @@ export function PackageCard({ pkg, animateOnMount = false, index = 0 }: PackageC
     setImageFailed(false);
   }, [pkg.imageUrl]);
 
-  const showImage = Boolean(pkg.imageUrl && isImgBBDirectImageUrl(pkg.imageUrl) && !imageFailed);
+  const showImage = Boolean(pkg.imageUrl && isConfiguredImageUrl(pkg.imageUrl) && !imageFailed);
 
   const guestRange =
     pkg.maxGuests && pkg.maxGuests > pkg.minGuests

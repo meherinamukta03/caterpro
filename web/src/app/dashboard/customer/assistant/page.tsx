@@ -1,61 +1,40 @@
 'use client';
 
+import axios from 'axios';
 import { Bot, LoaderCircle, SendHorizontal, Sparkles, UserRound } from 'lucide-react';
+import Link from 'next/link';
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
 
-import { type AssistantHistoryTurn, type AssistantRecommendation, sendAssistantMessage } from '@/services/caterpro-assistant.service';
-import { formatCurrencyMinor } from '@/utils/format';
+import { sendAssistantMessage, type AssistantRecommendation } from '@/services/caterpro-assistant.service';
 
 type ChatMessage = {
   role: 'user' | 'assistant';
   content: string;
-  kind: 'welcome' | 'request' | 'failed-request' | 'response' | 'error';
-  historyContent?: string;
+  kind: 'welcome' | 'request' | 'response' | 'error';
   recommendations?: AssistantRecommendation[];
 };
 
 const suggestions = [
-  'Suggest a wedding catering package.',
-  'I need catering for 100 guests.',
-  'Show me packages within my budget.',
-  'Suggest a birthday party menu.',
+  'What types of catering service are common for weddings?',
+  'How should I plan food for an event with 100 guests?',
+  'Suggest a vegetarian menu for a birthday party.',
+  'What should I consider when planning a corporate lunch?',
 ];
 
 const initialMessage: ChatMessage = {
   role: 'assistant',
   kind: 'welcome',
-  content: 'Hi! I’m CaterPro Assistant. Tell me about your event, guest count, budget, or menu preferences, and I’ll check Feastify’s active catering packages.',
+  content: 'Hi! I’m CaterPro Assistant. Tell me your event type, guest count, budget, or food preferences and I will recommend real available Feastify packages, explain their menus, and answer booking and payment questions.',
 };
 
-function recommendationHistory(recommendations: AssistantRecommendation[]) {
-  const facts = recommendations.map((item) => ({
-    id: item.id,
-    name: item.name,
-    categoryName: item.categoryName,
-    basePriceMinor: item.basePriceMinor,
-    currency: item.currency,
-    pricingType: item.pricingType,
-    capacity: item.capacity,
-    estimatedTotalMinor: item.estimatedTotalMinor,
-    menuItems: item.menus.flatMap((menu) => menu.items.map((food) => food.name)).slice(0, 10),
-  }));
-  return JSON.stringify(facts).slice(0, 3000);
-}
-
-function RecommendationCard({ item }: { item: AssistantRecommendation }) {
-  const priceLabel = item.pricingType === 'PER_PERSON' ? 'Per person' : item.pricingType === 'FIXED' ? 'Package price' : 'Listed base price';
-  return <article className="mt-3 rounded-2xl border border-[#E8D8C6] bg-white p-4 shadow-sm sm:p-5">
-    <div className="flex flex-wrap items-start justify-between gap-3">
-      <div className="min-w-0"><p className="text-xs font-semibold uppercase tracking-wide text-[#A65D6A]">{item.categoryName}</p><h3 className="mt-1 text-base font-semibold text-[#493B38]">{item.name}</h3><p className="mt-1 text-sm leading-6 text-[#766762]">{item.reason}</p></div>
-      <div className="shrink-0 rounded-xl bg-[#FAF7F3] px-3 py-2 text-right"><p className="text-xs text-[#766762]">{priceLabel}</p><p className="mt-0.5 font-semibold text-[#854653]">{formatCurrencyMinor(item.basePriceMinor, item.currency)}</p></div>
-    </div>
-    <p className="mt-3 text-sm leading-6 text-[#766762]">{item.summary}</p>
-    <div className="mt-4 flex flex-wrap gap-2 text-xs"><span className="rounded-full bg-[#F3E9DC] px-3 py-1.5 text-[#854653]">Capacity: {item.capacity.minGuests}–{item.capacity.maxGuests} guests</span>
-      {item.estimatedTotalMinor !== null && <span className="rounded-full bg-[#F3E9DC] px-3 py-1.5 text-[#854653]">Estimated for {item.guestCount} guests: {formatCurrencyMinor(item.estimatedTotalMinor, item.currency)}</span>}
-    </div>
-    {item.menus.length > 0 && <div className="mt-4"><p className="text-xs font-semibold uppercase tracking-wide text-[#766762]">Menu details</p><div className="mt-2 space-y-2">{item.menus.map((menu, index) => <div key={`${menu.title}-${index}`}><p className="text-sm font-medium text-[#493B38]">{menu.title}</p><p className="text-sm leading-6 text-[#766762]">{menu.items.map((food) => food.name).join(' · ')}</p></div>)}</div></div>}
-    {item.inclusions.length > 0 && <p className="mt-3 text-xs text-[#766762]"><span className="font-semibold text-[#493B38]">Included:</span> {item.inclusions.join(' · ')}</p>}
-  </article>;
+function assistantErrorMessage(error: unknown): string {
+  if (axios.isAxiosError<{ error?: { message?: string } }>(error)) {
+    const serverMessage = error.response?.data?.error?.message;
+    if (serverMessage) return serverMessage;
+    if (error.code === 'ECONNABORTED') return 'The assistant request timed out. Please try again.';
+    if (!error.response) return 'Could not reach the Feastify API. Check that the backend is running on port 5000.';
+  }
+  return 'CaterPro Assistant could not complete the request. Please try again.';
 }
 
 export default function CaterProAssistantPage() {
@@ -74,10 +53,6 @@ export default function CaterProAssistantPage() {
     if (!message) { setInputError('Write a message before sending.'); return; }
     if (sendingRef.current) return;
 
-    const history: AssistantHistoryTurn[] = messages
-      .filter((item) => item.kind === 'request' || item.kind === 'response')
-      .map((item) => ({ role: item.role, content: item.historyContent ?? item.content }))
-      .slice(-12);
     setInputError('');
     setRequestError('');
     setInput('');
@@ -85,19 +60,18 @@ export default function CaterProAssistantPage() {
     sendingRef.current = true;
     setSending(true);
     try {
-      const result = await sendAssistantMessage(message, history);
-      const historyContent = [result.reply, recommendationHistory(result.recommendations)].filter(Boolean).join('\n');
+      const result = await sendAssistantMessage(message);
       setMessages((current) => [...current, {
         role: 'assistant',
         kind: 'response',
         content: result.reply,
-        historyContent: historyContent.slice(0, 3900),
-        recommendations: result.recommendations,
+        recommendations: result.recommendations ?? [],
       }]);
-    } catch {
-      setRequestError('CaterPro Assistant could not connect right now. Please try again.');
-      setMessages((current) => [...current.map((item, index): ChatMessage => index === current.length - 1 && item.kind === 'request' ? { ...item, kind: 'failed-request' } : item), {
-        role: 'assistant', kind: 'error' as const, content: 'I’m sorry, I couldn’t get a response just now. Please try sending your message again.',
+    } catch (error) {
+      const errorMessage = assistantErrorMessage(error);
+      setRequestError(errorMessage);
+      setMessages((current) => [...current, {
+        role: 'assistant', kind: 'error' as const, content: errorMessage,
       }]);
       setInput(message);
     } finally {
@@ -121,7 +95,7 @@ export default function CaterProAssistantPage() {
   return <main className="mx-auto w-full max-w-5xl space-y-5">
     <header className="rounded-3xl border border-[#E8D8C6] bg-white p-5 shadow-sm sm:p-7">
       <div className="flex items-center gap-3"><span className="flex size-12 items-center justify-center rounded-2xl bg-[#F3E9DC] text-[#854653]"><Sparkles size={23}/></span><div><p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#A65D6A]">Feastify catering guide</p><h1 className="mt-1 text-2xl font-semibold text-[#493B38] sm:text-3xl">CaterPro Assistant</h1></div></div>
-      <p className="mt-4 max-w-2xl text-sm leading-6 text-[#766762]">Ask about packages, menus, guest capacity, or your event budget. Recommendations and package details come from Feastify’s current listings.</p>
+      <p className="mt-4 max-w-2xl text-sm leading-6 text-[#766762]">Get real package recommendations from current Feastify listings, menu suggestions, and answers about booking and payment. Package details and prices always come from our live catalog.</p>
     </header>
 
     <section className="overflow-hidden rounded-3xl border border-[#E8D8C6] bg-[#FFFEFC] shadow-sm" aria-label="CaterPro Assistant conversation">
@@ -130,13 +104,12 @@ export default function CaterProAssistantPage() {
         {messages.map((item, index) => <div key={`${item.kind}-${index}`} className={`flex gap-2.5 sm:gap-3 ${item.role === 'user' ? 'justify-end' : 'justify-start'}`}>
           {item.role === 'assistant' && <span className="mt-1 flex size-8 shrink-0 items-center justify-center rounded-xl bg-[#F3E9DC] text-[#854653]"><Bot size={17}/></span>}
           <div className={`max-w-[88%] sm:max-w-[78%] ${item.role === 'user' ? 'items-end' : 'items-start'}`}>
-            <div className={`rounded-2xl px-4 py-3 text-sm leading-6 ${item.role === 'user' ? 'rounded-tr-md bg-[#854653] text-white' : item.kind === 'error' ? 'rounded-tl-md border border-red-200 bg-red-50 text-red-800' : 'rounded-tl-md border border-[#EFE5DA] bg-white text-[#493B38]'}`}><p className="whitespace-pre-wrap">{item.content}</p></div>
-            {item.recommendations?.map((recommendation) => <RecommendationCard key={recommendation.id} item={recommendation}/>) }
+            <div className={`rounded-2xl px-4 py-3 text-sm leading-6 ${item.role === 'user' ? 'rounded-tr-md bg-[#854653] text-white' : item.kind === 'error' ? 'rounded-tl-md border border-red-200 bg-red-50 text-red-800' : 'rounded-tl-md border border-[#EFE5DA] bg-white text-[#493B38]'}`}><p className="whitespace-pre-wrap">{item.content}</p>{item.recommendations && item.recommendations.length > 0 && <div className="mt-3 grid gap-2 border-t border-[#EFE5DA] pt-3 sm:grid-cols-2">{item.recommendations.map((rec) => <Link key={rec.id} href={`/packages/${rec.id}`} className="rounded-xl bg-[#FAF7F3] p-3 transition-colors hover:bg-[#F3E9DC]"><p className="font-semibold text-[#854653]">{rec.name}</p><p className="mt-1 text-xs text-[#766762]">{rec.categoryName} · {rec.pricePerPerson} {rec.currency} per person · {rec.minGuests}–{rec.maxGuests} guests</p></Link>)}</div>}</div>
           </div>
           {item.role === 'user' && <span className="mt-1 flex size-8 shrink-0 items-center justify-center rounded-xl bg-[#854653] text-white"><UserRound size={16}/></span>}
         </div>)}
         {messages.length === 1 && <div className="flex flex-wrap gap-2 pl-10">{suggestions.map((question) => <button key={question} type="button" disabled={sending} onClick={() => void sendMessage(question)} className="rounded-full border border-[#D9B9B0] bg-white px-3.5 py-2 text-left text-xs font-medium text-[#854653] transition-colors hover:bg-[#F3E9DC] disabled:cursor-not-allowed disabled:opacity-50">{question}</button>)}</div>}
-        {sending && <div className="flex items-center gap-2 pl-10 text-sm text-[#766762]" role="status"><LoaderCircle size={16} className="animate-spin text-[#854653]"/>Checking packages and preparing a reply…</div>}
+        {sending && <div className="flex items-center gap-2 pl-10 text-sm text-[#766762]" role="status"><LoaderCircle size={16} className="animate-spin text-[#854653]"/>CaterPro Assistant is preparing a reply…</div>}
         <div ref={bottomRef}/>
       </div>
       <form onSubmit={submit} className="border-t border-[#E8D8C6] bg-white p-3 sm:p-4">

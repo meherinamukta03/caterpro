@@ -15,6 +15,8 @@ import {
 import Link from 'next/link';
 
 import { BOOKING_ROUTES, PUBLIC_ROUTES } from '@/constants/routes';
+import { ROLE_DASHBOARD_HOME, ROLES, type Role } from '@/constants/roles';
+import { useSession } from '@/lib/auth-client';
 import { formatPackagePrice } from '@/utils/format';
 
 import { BusinessInfoCard } from './BusinessInfoCard';
@@ -70,6 +72,10 @@ function QuickMeta({ icon: Icon, label }: { icon: typeof Clock; label: string })
 
 export function PackageDetail({ pkg }: { pkg: PackageDetailData }) {
   const { additionalInfo, business } = pkg;
+  const { data: session } = useSession();
+  const rawRole = (session?.user as { role?: unknown } | undefined)?.role;
+  const role: Role | null = ROLES.find((candidate) => candidate === rawRole) ?? null;
+  const isRestrictedFromBooking = role === 'ADMIN' || role === 'MANAGER';
 
   return (
     <main className="mx-auto w-full max-w-7xl overflow-x-clip px-4 pb-16 pt-8 sm:px-6 sm:pt-10 lg:px-8 lg:pb-20">
@@ -168,16 +174,34 @@ export function PackageDetail({ pkg }: { pkg: PackageDetailData }) {
 
           {/* Booking action */}
           <div className="mt-7">
-            <Link
-              href={`${BOOKING_ROUTES.NEW}?packageId=${encodeURIComponent(pkg.id)}`}
-              className={PRIMARY_BUTTON}
-            >
-              Book This Package
-              <ArrowRight className="size-4" strokeWidth={2} aria-hidden="true" />
-            </Link>
-            <p className="mt-3 text-xs leading-5 text-[#493B38]/60">
-              Review the full booking details on the next step.
-            </p>
+            {isRestrictedFromBooking ? (
+              <div className="rounded-2xl border border-[#E8D8C6] bg-[#FAF7F3] p-4 text-sm text-[#493B38]">
+                <p className="font-semibold text-[#854653]">
+                  {role === 'ADMIN'
+                    ? 'Admin accounts cannot book catering events.'
+                    : 'Manager accounts cannot submit customer bookings.'}
+                </p>
+                <p className="mt-1 text-xs leading-5 text-[#493B38]/75">
+                  Only customer accounts can submit booking requests.{' '}
+                  <Link href={ROLE_DASHBOARD_HOME[role]} className="font-semibold text-[#854653] underline">
+                    Return to your dashboard
+                  </Link>
+                </p>
+              </div>
+            ) : (
+              <>
+                <Link
+                  href={`${BOOKING_ROUTES.NEW}?packageId=${encodeURIComponent(pkg.id)}`}
+                  className={PRIMARY_BUTTON}
+                >
+                  Book This Package
+                  <ArrowRight className="size-4" strokeWidth={2} aria-hidden="true" />
+                </Link>
+                <p className="mt-3 text-xs leading-5 text-[#493B38]/60">
+                  Review the full booking details on the next step.
+                </p>
+              </>
+            )}
           </div>
         </motion.div>
       </section>

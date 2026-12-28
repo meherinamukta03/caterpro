@@ -18,7 +18,7 @@ const sectionVariants: Variants = {
   visible: {
     opacity: 1,
     y: 0,
-    transition: { duration: 0.45, ease: 'easeOut', staggerChildren: 0.06 },
+    transition: { duration: 0.45, ease: 'easeOut' },
   },
 };
 
@@ -62,8 +62,7 @@ export function FeaturedPackages() {
     <motion.section
       aria-labelledby="featured-packages-heading"
       initial="hidden"
-      whileInView="visible"
-      viewport={{ once: true, amount: 0.15 }}
+      animate="visible"
       variants={sectionVariants}
       className="mx-auto w-full max-w-7xl px-4 py-12 sm:px-6 sm:py-14 lg:px-8 lg:py-16"
     >
@@ -98,9 +97,9 @@ export function FeaturedPackages() {
           <div
             aria-busy="true"
             aria-label="Loading featured packages"
-            className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3"
+            className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-4"
           >
-            {Array.from({ length: 6 }, (_, index) => (
+            {Array.from({ length: 4 }, (_, index) => (
               <PackageCardSkeleton key={index} />
             ))}
           </div>
@@ -135,9 +134,9 @@ export function FeaturedPackages() {
         ) : null}
 
         {state === 'ready' && packages.length > 0 ? (
-          <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
-            {packages.map((pkg) => (
-              <PackageCard key={pkg.id} pkg={pkg} />
+          <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-4">
+            {packages.slice(0, 4).map((pkg, index) => (
+              <PackageCard key={pkg.id} pkg={pkg} animateOnMount index={index} />
             ))}
           </div>
         ) : null}

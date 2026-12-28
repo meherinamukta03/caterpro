@@ -17,9 +17,9 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: Readonly<{ children: ReactNode }>) {
   return (
     <html lang="en">
-      <body className="min-h-screen bg-[#F3E9DC] text-[#493B38] antialiased">
+      <body className="min-h-screen overflow-x-hidden bg-[#F3E9DC] text-[#493B38] antialiased">
         <AppProviders>
-          <div className="flex min-h-screen flex-col">
+          <div className="flex min-h-screen flex-col overflow-x-hidden">
             <Navbar />
             <div className="flex-1">{children}</div>
             <Footer />

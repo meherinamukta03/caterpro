@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import Image from 'next/image';
 
-import { isImgBBDirectImageUrl } from '@/constants/images';
+import { isConfiguredImageUrl } from '@/constants/images';
 
 import { PackageImagePlaceholder } from './PackageCard';
 import type { PackageGalleryImage } from './package-detail.types';
@@ -14,7 +14,7 @@ interface PackageGalleryProps {
 }
 
 function isRenderable(image: PackageGalleryImage | undefined): image is PackageGalleryImage & { url: string } {
-  return Boolean(image?.url && isImgBBDirectImageUrl(image.url));
+  return Boolean(image?.url && isConfiguredImageUrl(image.url));
 }
 
 export function PackageGallery({ images, name }: PackageGalleryProps) {

@@ -1,4 +1,4 @@
-import { HeroBanner } from '@/components/home';
+import { HeroBanner, HomeSections } from '@/components/home';
 import { FeaturedPackages } from '@/components/packages';
 
 export default function HomePage() {
@@ -6,6 +6,7 @@ export default function HomePage() {
     <main>
       <HeroBanner />
       <FeaturedPackages />
+      <HomeSections />
     </main>
   );
 }

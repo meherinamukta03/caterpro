@@ -5,9 +5,11 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useState, type FormEvent } from 'react';
 import { toast } from 'sonner';
 
+import Link from 'next/link';
+import { getPackageDetail } from '@/components/packages';
+import { ROLE_DASHBOARD_HOME, ROLES, type Role } from '@/constants/roles';
 import { getMyProfile } from '@/services/profile.service';
 import { createCustomerBooking } from '@/services/customer-dashboard.service';
-import { getPackages } from '@/services/package.service';
 import type { PackageSummary } from '@/types/domain';
 import { formatCurrencyMinor } from '@/utils/format';
 import { useSession } from '@/lib/auth-client';
@@ -21,6 +23,10 @@ export function CustomerBookingForm({ packageId }: { packageId: string }) {
   const [profile, setProfile] = useState<{ name: string; email: string; phone: string } | null>(null);
   const [form, setForm] = useState({ name: '', type: 'OTHER' as 'WEDDING' | 'CORPORATE' | 'BIRTHDAY' | 'OTHER', date: '', startTime: '18:00', venue: '', guestCount: 50, notes: '', contactName: '', email: '', phone: '' });
 
+  const rawRole = (data?.user as { role?: unknown } | undefined)?.role;
+  const role: Role | null = ROLES.find((candidate) => candidate === rawRole) ?? null;
+  const isNonCustomer = Boolean(data?.user && role && role !== 'CUSTOMER');
+
   useEffect(() => {
     if (!isPending && !data?.user) router.replace(`/login?callbackUrl=${encodeURIComponent(`/bookings/new?packageId=${packageId}`)}`);
   }, [data, isPending, packageId, router]);
@@ -30,20 +36,34 @@ export function CustomerBookingForm({ packageId }: { packageId: string }) {
     async function load() {
       setLoading(true);
       try {
-        const [list, account] = await Promise.all([getPackages({ page: 1, limit: 50 }), getMyProfile()]);
-        const found = list.items.find((item) => item.id === packageId) ?? null;
+        const [detail, account] = await Promise.all([getPackageDetail(packageId), getMyProfile()]);
+        const found: PackageSummary = {
+          id: detail.id,
+          name: detail.name,
+          slug: detail.slug,
+          summary: detail.summary,
+          pricePerPerson: detail.pricePerPerson,
+          currency: detail.currency,
+          minGuests: detail.minGuests,
+          maxGuests: detail.maxGuests,
+          categoryName: detail.categoryName,
+          imageUrl: detail.images[0]?.url ?? null,
+          imageAlt: detail.images[0]?.alt ?? null,
+          isFeatured: detail.isFeatured,
+        };
         if (!active) return;
         setPackage(found);
         if (account) {
           setProfile({ name: account.name, email: account.email, phone: account.phone ?? '' });
-          setForm((current) => ({ ...current, guestCount: found?.minGuests ?? current.guestCount, contactName: account.name, email: account.email, phone: account.phone ?? '' }));
+          setForm((current) => ({ ...current, guestCount: found.minGuests ?? current.guestCount, contactName: account.name, email: account.email, phone: account.phone ?? '' }));
         }
-      } catch { if (active) toast.error('Unable to load package or account details. Please try again.'); }
+      } catch { if (active) setPackage(null); }
       finally { if (active) setLoading(false); }
     }
-    if (!isPending && data?.user) void load();
+    if (!isPending && data?.user && !isNonCustomer) void load();
+    else if (!isPending && isNonCustomer) setLoading(false);
     return () => { active = false; };
-  }, [data, isPending, packageId]);
+  }, [data, isNonCustomer, isPending, packageId]);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -69,6 +89,19 @@ export function CustomerBookingForm({ packageId }: { packageId: string }) {
   const input = 'mt-1.5 w-full rounded-xl border border-[#D9C8B9] bg-white px-3 py-2.5 text-sm outline-none focus:border-[#A65D6A]';
   if (isPending || loading) return <div className="mx-auto max-w-3xl space-y-4"><div className="h-10 w-56 animate-pulse rounded bg-[#E8D8C6]"/><div className="h-[38rem] animate-pulse rounded-3xl bg-white"/></div>;
   if (!data?.user) return <p className="mx-auto max-w-3xl py-10 text-center text-sm text-[#766762]">Redirecting to sign in…</p>;
+  if (isNonCustomer && role) return (
+    <section className="mx-auto my-10 max-w-3xl rounded-3xl border border-[#E8D8C6] bg-white p-8 text-center shadow-sm">
+      <h1 className="text-xl font-semibold text-[#493B38]">Booking Restricted</h1>
+      <p className="mt-2 text-sm text-[#766762]">
+        {role === 'ADMIN'
+          ? 'Admin accounts are not permitted to submit catering event bookings.'
+          : 'Manager accounts cannot submit customer booking requests.'}
+      </p>
+      <Link href={ROLE_DASHBOARD_HOME[role]} className="mt-5 inline-flex rounded-xl bg-[#854653] px-5 py-2.5 text-sm font-semibold text-white">
+        Go to dashboard
+      </Link>
+    </section>
+  );
   if (!pkg) return <section className="mx-auto max-w-3xl rounded-3xl border border-[#E8D8C6] bg-white p-8 text-center"><h1 className="text-xl font-semibold text-[#493B38]">Package unavailable</h1><p className="mt-2 text-sm text-[#766762]">This package is not currently available for booking.</p></section>;
 
   const total = pkg.pricePerPerson * form.guestCount * 100;

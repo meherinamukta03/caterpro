@@ -1,5 +1,63 @@
+import { isAxiosError } from 'axios';
+
 import { apiClient } from '@/lib/axios';
 import type { ApiSuccessEnvelope } from '@/types/domain';
+
+const VALIDATION_FIELD_LABELS: Record<string, string> = {
+  categoryId: 'Catering category',
+  name: 'Package name',
+  summary: 'Short summary',
+  description: 'Description',
+  images: 'Cover image URL',
+  basePriceMinor: 'Per person price',
+  currency: 'Currency',
+  pricing: 'Pricing',
+  capacity: 'Guest limits',
+  menus: 'Menu items',
+  leadTimeHours: 'Lead time',
+};
+
+interface ApiErrorPayload {
+  error?: {
+    message?: string;
+    details?: { fieldErrors?: Record<string, string[] | undefined> };
+  };
+}
+
+/** Returns the first server validation message per field, keyed by API field name. */
+export function getValidationFieldErrors(error: unknown): Record<string, string> {
+  if (!isAxiosError(error)) return {};
+
+  const fieldErrors = (error.response?.data as ApiErrorPayload | undefined)?.error?.details
+    ?.fieldErrors;
+  if (!fieldErrors) return {};
+
+  const result: Record<string, string> = {};
+  for (const [field, messages] of Object.entries(fieldErrors)) {
+    if (Array.isArray(messages) && messages.length > 0 && messages[0]) {
+      result[field] = messages[0];
+    }
+  }
+  return result;
+}
+
+export function getManagerApiErrorMessage(error: unknown, subject = 'your request'): string {
+  if (isAxiosError(error)) {
+    const payload = error.response?.data as ApiErrorPayload | undefined;
+    const fieldDetails = Object.entries(getValidationFieldErrors(error))
+      .map(([field, message]) => `${VALIDATION_FIELD_LABELS[field] ?? field}: ${message}`)
+      .join('; ');
+    if (fieldDetails) {
+      return `${payload?.error?.message ?? 'Please check the submitted data.'} ${fieldDetails}`;
+    }
+    if (payload?.error?.message) return payload.error.message;
+    if (!error.response) {
+      return 'Unable to reach CaterPro. Check your connection and try again.';
+    }
+  }
+
+  return `We could not complete ${subject} right now. Please try again.`;
+}
 
 export interface ManagerBooking {
   id: string; bookingNumber: string; customerName: string; customerEmail: string; customerPhone: string;
@@ -38,7 +96,8 @@ export interface ManagerPayment {
 export interface ManagedPackageInput {
   categoryId: string; name: string; summary: string; description: string; images: Array<{ url: string; alt: string; isPrimary: boolean }>;
   basePriceMinor: number; currency: string; pricing: { type: 'PER_PERSON'; minGuests: number; maxGuests: number };
-  capacity: { minGuests: number; maxGuests: number }; menus: Array<{ title: string; items: ManagedMenuItem[] }>;
+  capacity: { minGuests: number; maxGuests: number };
+  menus: Array<{ title: string; items: Array<{ name: string; description?: string; imageUrl?: string | null; foodCategory: string }> }>;
   inclusions: string[]; exclusions: string[]; leadTimeHours: number; serviceAreas: string[]; tags: string[];
 };
 
