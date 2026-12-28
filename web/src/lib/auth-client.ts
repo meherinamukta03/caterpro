@@ -12,7 +12,10 @@ export const authClient = createAuthClient({
 
 /** Better Auth resolves relative callback URLs against its API base URL. */
 export function getAuthReturnUrls() {
-  const frontendBase = getAppUrl() || (typeof window !== 'undefined' ? window.location.origin : 'http://localhost:3000');
+  const frontendBase =
+    (typeof window !== 'undefined' ? window.location.origin : undefined) ||
+    getAppUrl() ||
+    'http://localhost:3000';
   const base = frontendBase.endsWith('/') ? frontendBase : `${frontendBase}/`;
   return {
     callbackURL: new URL('/auth/callback', base).toString(),
