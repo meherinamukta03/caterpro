@@ -48,6 +48,8 @@ export async function connectDatabase(): Promise<void> {
 
   await mongoose.connect(env.mongoUri ?? '', {
     dbName: env.mongoDbName,
+    maxPoolSize: 10,
+    serverSelectionTimeoutMS: 10000,
   });
 }
 
