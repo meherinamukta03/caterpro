@@ -10,6 +10,7 @@ const envSchema = z.object({
   NODE_ENV: z.enum(['development', 'production', 'test']).default('development'),
   PORT: z.coerce.number().int().positive().max(65535).default(5000),
   CLIENT_URL: z.string().url().default('http://localhost:3000'),
+  CLIENT_URLS: z.string().trim().optional(),
   MONGODB_URI: z.string().trim().optional(),
   DATABASE_NAME: z.string().trim().min(1).default('feastify'),
   BETTER_AUTH_SECRET: z.string().trim().optional(),
@@ -37,6 +38,14 @@ export interface Env {
   geminiApiKey?: string;
 }
 
+function toOrigin(value: string): string | null {
+  try {
+    return new URL(value.trim()).origin;
+  } catch {
+    return null;
+  }
+}
+
 export function parseEnv(source: NodeJS.ProcessEnv = process.env): Env {
   const result = envSchema.safeParse(source);
 
@@ -48,17 +57,25 @@ export function parseEnv(source: NodeJS.ProcessEnv = process.env): Env {
     throw new Error(`Invalid environment configuration:\n${issues}`);
   }
 
+  const primaryOrigin = toOrigin(result.data.CLIENT_URL) ?? 'http://localhost:3000';
+  const extraOrigins = (result.data.CLIENT_URLS ?? '')
+    .split(',')
+    .map(toOrigin)
+    .filter((origin): origin is string => Boolean(origin));
+  const requiredOrigins = ['https://caterpro-two.vercel.app', 'http://localhost:3000'];
+  const devOrigins =
+    result.data.NODE_ENV === 'development' && primaryOrigin === 'http://localhost:3000'
+      ? ['http://localhost:3001']
+      : [];
+  const clientOrigins = [
+    ...new Set([primaryOrigin, ...extraOrigins, ...requiredOrigins, ...devOrigins]),
+  ];
+
   return {
     nodeEnv: result.data.NODE_ENV,
     port: result.data.PORT,
-    clientUrl: result.data.CLIENT_URL,
-    clientOrigins: [
-      result.data.CLIENT_URL,
-      ...(result.data.NODE_ENV === 'development' &&
-      result.data.CLIENT_URL === 'http://localhost:3000'
-        ? ['http://localhost:3001']
-        : []),
-    ],
+    clientUrl: primaryOrigin,
+    clientOrigins,
     mongoUri: result.data.MONGODB_URI || undefined,
     mongoDbName: result.data.DATABASE_NAME,
     betterAuthSecret: result.data.BETTER_AUTH_SECRET || undefined,

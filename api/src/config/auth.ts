@@ -107,6 +107,14 @@ export function createAuth() {
     advanced: {
       cookiePrefix: 'feastify',
       useSecureCookies: env.nodeEnv === 'production',
+      ...(env.nodeEnv === 'production'
+        ? {
+            defaultCookieAttributes: {
+              sameSite: 'none' as const,
+              secure: true,
+            },
+          }
+        : {}),
     },
 
     socialProviders: googleProvider,

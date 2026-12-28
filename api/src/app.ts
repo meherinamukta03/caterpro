@@ -17,7 +17,21 @@ export async function createApp(): Promise<Express> {
   const auth = getAuth();
   const app = express();
 
-  app.use(cors({ origin: env.clientOrigins, credentials: true }));
+  app.set('trust proxy', 1);
+  const corsOptions: cors.CorsOptions = {
+    origin: (origin, callback) => {
+      if (!origin || env.clientOrigins.includes(origin)) {
+        callback(null, true);
+        return;
+      }
+      callback(null, false);
+    },
+    credentials: true,
+    methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+    allowedHeaders: ['Content-Type', 'Authorization'],
+  };
+  app.use(cors(corsOptions));
+  app.options('*', cors(corsOptions));
 
   // Ensure MongoDB stays connected across warm serverless invocations.
   app.use(async (_req, _res, next) => {
