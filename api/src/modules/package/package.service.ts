@@ -1,6 +1,6 @@
 import { Types } from 'mongoose';
 
-import { connectDatabase } from '../../config/db.js';
+import { connectDatabase, getDatabase } from '../../config/db.js';
 import { getAuth } from '../../config/auth.js';
 import { AppError } from '../../utils/app-error.js';
 import type { PaginationMeta } from '../../types/index.js';
@@ -16,7 +16,7 @@ import type {
 import type { CreatePackageInput, UpdatePackageInput } from './package.validation.js';
 import { PackageModel } from './package.model.js';
 
-const FEATURED_LIMIT = 6;
+const FEATURED_LIMIT = 4;
 
 interface PackageDoc {
   _id: unknown;
@@ -105,21 +105,44 @@ function getSort(sort: PackageSort): Record<string, 1 | -1> {
   }
 }
 
+/** Only packages owned by an active, authorized MANAGER may be shown publicly. */
+async function getActiveManagerIds(): Promise<string[]> {
+  const users = await getDatabase()
+    .collection('user')
+    .find({ role: 'MANAGER', isActive: { $ne: false } })
+    .project({ _id: 1 })
+    .toArray();
+  return users.map((user) => String(user._id));
+}
+
 async function getFeatured(): Promise<FeaturedPackage[]> {
   await connectDatabase();
 
-  const packages = (await PackageModel.find({
+  const managerIds = await getActiveManagerIds();
+  if (managerIds.length === 0) return [];
+
+  const eligible: Record<string, unknown> = {
     approvalStatus: 'APPROVED',
-    isFeatured: true,
     'availability.isActive': true,
     deletedAt: null,
-  })
-    .select(
-      'name slug summary basePriceMinor currency categoryId capacity.minGuests capacity.maxGuests images.url images.alt images.isPrimary isFeatured',
-    )
-    .sort({ featuredRank: -1, createdAt: -1 })
+    createdBy: { $in: managerIds },
+  };
+
+  const select = 'name slug summary basePriceMinor currency categoryId capacity.minGuests capacity.maxGuests images.url images.alt images.isPrimary isFeatured';
+  const sort = { featuredRank: -1, createdAt: -1 } as const;
+
+  // Use explicitly featured packages when available; otherwise fall back to
+  // approved, visible packages from active managers so approved offers are not
+  // silently hidden from the homepage.
+  const featured = (await PackageModel.find({ ...eligible, isFeatured: true })
+    .select(select)
+    .sort(sort)
     .limit(FEATURED_LIMIT)
     .lean()) as unknown as PackageDoc[];
+
+  const packages = featured.length > 0
+    ? featured
+    : (await PackageModel.find(eligible).select(select).sort(sort).limit(FEATURED_LIMIT).lean()) as unknown as PackageDoc[];
 
   if (packages.length === 0) return [];
 
@@ -130,10 +153,12 @@ async function getFeatured(): Promise<FeaturedPackage[]> {
 async function list(query: PackageListQuery): Promise<PackageListResult> {
   await connectDatabase();
 
+  const managerIds = await getActiveManagerIds();
   const conditions: Record<string, unknown>[] = [
     { approvalStatus: 'APPROVED' },
     { 'availability.isActive': true },
     { deletedAt: null },
+    { createdBy: { $in: managerIds } },
   ];
 
   if (query.featured) conditions.push({ isFeatured: true });
@@ -256,7 +281,8 @@ async function list(query: PackageListQuery): Promise<PackageListResult> {
 async function getPublicById(id: string) {
   await connectDatabase();
   if (!Types.ObjectId.isValid(id)) throw new AppError('Package not found.', 404, 'PACKAGE_NOT_FOUND');
-  const pkg = await PackageModel.findOne({ _id: id, approvalStatus: 'APPROVED', 'availability.isActive': true, deletedAt: null }).lean() as unknown as (PackageDoc & {
+  const managerIds = await getActiveManagerIds();
+  const pkg = await PackageModel.findOne({ _id: id, approvalStatus: 'APPROVED', 'availability.isActive': true, deletedAt: null, createdBy: { $in: managerIds } }).lean() as unknown as (PackageDoc & {
     description?: string | null; pricing?: PackageDoc['pricing'] & { type?: string; extraGuestPriceMinor?: number | null };
     menus?: Array<{ _id?: unknown; title: string; items: Array<{ _id?: unknown; name: string; description?: string | null; imageUrl?: string | null; foodCategory?: string }> }>;
     inclusions?: string[]; exclusions?: string[]; tags?: string[]; leadTimeHours?: number; durationHours?: number | null; serviceAreas?: string[]; createdBy?: unknown;

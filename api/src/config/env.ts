@@ -1,6 +1,10 @@
-import 'dotenv/config';
-
+import { config as loadDotEnv } from 'dotenv';
+import { fileURLToPath } from 'node:url';
 import { z } from 'zod';
+
+// Resolve the API's environment file from this module so startup works whether
+// the process is launched from the repository root or the api directory.
+loadDotEnv({ path: fileURLToPath(new URL('../../.env', import.meta.url)) });
 
 const envSchema = z.object({
   NODE_ENV: z.enum(['development', 'production', 'test']).default('development'),

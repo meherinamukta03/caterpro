@@ -22,7 +22,7 @@ export const createBookingSchema = z.object({
 export const updateBookingSchema = createBookingSchema.partial();
 
 export const changeStatusSchema = z.object({
-  status: z.enum(['CONFIRMED', 'PREPARATION', 'IN_PROGRESS', 'COMPLETED', 'REJECTED']),
+  status: z.enum(['CONFIRMED', 'PREPARATION', 'IN_PROGRESS', 'COMPLETED', 'REJECTED', 'CANCELLED']),
   note: z.string().optional(),
 });
 

@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { Types } from 'mongoose';
 
-import { connectDatabase } from '../../config/db.js';
+import { connectDatabase, getDatabase } from '../../config/db.js';
 import { AppError } from '../../utils/app-error.js';
 import { PackageModel } from '../package/package.model.js';
 import { getMonthlyVerifiedRevenue, getPaymentStatusDistribution, getVerifiedRevenue } from '../analytics/analytics.service.js';
@@ -75,6 +75,17 @@ export async function createBooking(input: CreateBookingInput, customerId: strin
     deletedAt: null,
   }).select('name basePriceMinor currency pricing.type capacity.minGuests capacity.maxGuests createdBy').lean() as unknown as PackageForBooking | null;
   if (!pkg) throw new AppError('This package is no longer available.', 404, 'PACKAGE_NOT_FOUND');
+
+  if (pkg.createdBy) {
+    const managerFilter: Record<string, unknown> = { role: 'MANAGER', isActive: { $ne: false } };
+    if (Types.ObjectId.isValid(String(pkg.createdBy))) {
+      managerFilter.$or = [{ _id: new Types.ObjectId(String(pkg.createdBy)) }, { id: String(pkg.createdBy) }];
+    } else {
+      managerFilter.id = String(pkg.createdBy);
+    }
+    const activeManager = await getDatabase().collection('user').findOne(managerFilter, { projection: { _id: 1 } });
+    if (!activeManager) throw new AppError('This package is no longer available.', 404, 'PACKAGE_NOT_FOUND');
+  }
 
   if (input.event.guestCount < pkg.capacity.minGuests || input.event.guestCount > pkg.capacity.maxGuests) {
     throw new AppError(`Guest count must be between ${pkg.capacity.minGuests} and ${pkg.capacity.maxGuests}.`, 400, 'GUEST_COUNT_OUT_OF_RANGE');
@@ -166,7 +177,7 @@ export async function cancelCustomerBooking(id: string, customerId: string, reas
   return serializeBooking(updated as unknown as BookingDoc);
 }
 
-type ManagedStatus = 'CONFIRMED' | 'PREPARATION' | 'IN_PROGRESS' | 'COMPLETED' | 'REJECTED';
+type ManagedStatus = 'CONFIRMED' | 'PREPARATION' | 'IN_PROGRESS' | 'COMPLETED' | 'REJECTED' | 'CANCELLED';
 
 export async function changeManagedBookingStatus(id: string, status: ManagedStatus, actorId: string, isAdmin: boolean, note?: string) {
   await connectDatabase();
@@ -181,7 +192,8 @@ export async function changeManagedBookingStatus(id: string, status: ManagedStat
     PREPARATION: ['IN_PROGRESS'],
     IN_PROGRESS: ['COMPLETED'],
   };
-  if (!allowedNext[booking.status]?.includes(status)) {
+  const adminCanCancel = isAdmin && status === 'CANCELLED' && ['PENDING', 'CONFIRMED', 'PREPARATION', 'IN_PROGRESS'].includes(booking.status);
+  if (!adminCanCancel && !allowedNext[booking.status]?.includes(status)) {
     throw new AppError(`Booking cannot move from ${booking.status} to ${status}.`, 409, 'INVALID_BOOKING_TRANSITION');
   }
   const write = await BookingModel.updateOne(

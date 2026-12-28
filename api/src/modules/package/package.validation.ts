@@ -2,7 +2,11 @@ import { z } from 'zod';
 
 const menuItemSchema = z.object({
   name: z.string().trim().min(1).max(120),
-  imageUrl: z.string().url().nullable().optional(),
+  // Blank image URLs from the package form are treated as "no image".
+  imageUrl: z
+    .union([z.string().url(), z.literal(''), z.null()])
+    .optional()
+    .transform((value) => (value ? value : null)),
   description: z.string().trim().max(500).optional(),
   foodCategory: z.enum(['Main Course', 'Appetizer', 'Dessert', 'Beverage']).default('Main Course'),
 });

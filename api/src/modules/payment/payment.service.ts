@@ -120,6 +120,38 @@ export async function listCustomerPayments(customerId: string) {
   });
 }
 
+export async function getPaymentById(paymentId: string, actorId: string, actorRole: string) {
+  if (!Types.ObjectId.isValid(paymentId)) throw new AppError('Payment not found.', 404, 'NOT_FOUND');
+  const payment = await PaymentModel.findById(paymentId).lean();
+  if (!payment) throw new AppError('Payment not found.', 404, 'NOT_FOUND');
+
+  const booking = await BookingModel.findById(payment.bookingId)
+    .select('bookingNumber customerId assignedManagerId packageSnapshot.name event.date')
+    .lean();
+
+  if (actorRole === 'CUSTOMER' && payment.customerId !== actorId) {
+    throw new AppError('Payment not found.', 404, 'NOT_FOUND');
+  }
+  if (actorRole === 'MANAGER' && booking?.assignedManagerId !== actorId) {
+    throw new AppError('Payment not found.', 404, 'NOT_FOUND');
+  }
+
+  return {
+    id: String(payment._id),
+    bookingId: String(payment.bookingId),
+    bookingNumber: booking?.bookingNumber ?? '',
+    packageName: booking?.packageSnapshot?.name ?? 'Catering package',
+    eventDate: booking?.event?.date ?? null,
+    provider: payment.provider,
+    transactionId: payment.providerRef ?? null,
+    amountMinor: payment.amountMinor,
+    currency: payment.currency,
+    status: payment.status,
+    paidAt: payment.paidAt ?? null,
+    createdAt: payment.createdAt,
+  };
+}
+
 export async function handleStripeWebhook(rawBody: Buffer, signature: string | undefined) {
   const stripe = configuredStripe();
   const secret = getStripeWebhookSecret();
