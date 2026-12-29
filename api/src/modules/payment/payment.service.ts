@@ -21,7 +21,10 @@ interface BookingForPayment {
 
 function configuredStripe() {
   try { return getStripe(); }
-  catch { throw new AppError('Stripe payments are not configured. Please contact support.', 503, 'PAYMENTS_UNAVAILABLE'); }
+  catch (error) {
+    console.error('[Stripe] Configuration error:', error);
+    throw new AppError('Stripe payments are not configured. Please contact support.', 503, 'PAYMENTS_UNAVAILABLE');
+  }
 }
 
 export async function createCheckout(bookingId: string, customerId: string) {
@@ -44,7 +47,7 @@ export async function createCheckout(bookingId: string, customerId: string) {
   const reserved = await BookingModel.findOneAndUpdate(
     { _id: booking._id, customerId, status: 'COMPLETED', paymentStatus: { $in: ['UNPAID', 'FAILED'] } },
     { $set: { paymentStatus: 'PENDING' } },
-    { new: true },
+    { returnDocument: 'after' },
   ).lean();
   if (!reserved) throw new AppError('Payment is no longer available for this booking.', 409, 'PAYMENT_NOT_ELIGIBLE');
 
@@ -59,6 +62,11 @@ export async function createCheckout(bookingId: string, customerId: string) {
       status: 'PENDING',
     });
   } catch (error) {
+    console.error('[Payment] Failed to create payment record for booking:', {
+      bookingId: String(booking._id),
+      customerId,
+      error,
+    });
     await BookingModel.updateOne({ _id: booking._id, paymentStatus: 'PENDING' }, { $set: { paymentStatus: 'UNPAID' } });
     throw error;
   }
@@ -87,6 +95,12 @@ export async function createCheckout(bookingId: string, customerId: string) {
     await BookingModel.updateOne({ _id: booking._id, customerId }, { $set: { paymentId: payment._id } });
     return { checkoutUrl: session.url };
   } catch (error) {
+    console.error('[Stripe] Checkout session creation failed:', {
+      bookingId: String(booking._id),
+      paymentId: String(payment._id),
+      customerId,
+      error,
+    });
     await PaymentModel.updateOne({ _id: payment._id, status: 'PENDING' }, { $set: { status: 'FAILED', failureReason: 'Checkout session creation failed.' } });
     await BookingModel.updateOne({ _id: booking._id, paymentStatus: 'PENDING' }, { $set: { paymentStatus: 'UNPAID', paymentId: null } });
     throw new AppError('Stripe could not start checkout. Please try again.', 502, 'STRIPE_CHECKOUT_FAILED');
@@ -160,7 +174,10 @@ export async function handleStripeWebhook(rawBody: Buffer, signature: string | u
 
   let event;
   try { event = stripe.webhooks.constructEvent(rawBody, signature, secret); }
-  catch { throw new AppError('Stripe webhook signature is invalid.', 400, 'STRIPE_SIGNATURE_INVALID'); }
+  catch (error) {
+    console.error('[Stripe] Webhook signature verification failed:', error);
+    throw new AppError('Stripe webhook signature is invalid.', 400, 'STRIPE_SIGNATURE_INVALID');
+  }
 
   if (event.type === 'checkout.session.completed' || event.type === 'checkout.session.async_payment_succeeded') {
     const session = event.data.object;
@@ -178,7 +195,7 @@ export async function handleStripeWebhook(rawBody: Buffer, signature: string | u
     const updatedPayment = await PaymentModel.findOneAndUpdate(
       { _id: payment._id, status: 'PENDING' },
       { $set: { status: 'PAID', paidAt: new Date(), providerRef: typeof session.payment_intent === 'string' ? session.payment_intent : session.id, amountMinor: session.amount_total } },
-      { new: true },
+      { returnDocument: 'after' },
     );
     if (!updatedPayment) return { received: true };
     await BookingModel.updateOne(
@@ -195,7 +212,7 @@ export async function handleStripeWebhook(rawBody: Buffer, signature: string | u
       const payment = await PaymentModel.findOneAndUpdate(
         { _id: paymentId, checkoutSessionId: session.id, status: 'PENDING' },
         { $set: { status: 'FAILED', failureReason: 'Checkout session expired.' } },
-        { new: true },
+        { returnDocument: 'after' },
       );
       if (payment) await BookingModel.updateOne({ _id: bookingId, paymentId: payment._id, paymentStatus: 'PENDING' }, { $set: { paymentStatus: 'UNPAID', paymentId: null } });
     }

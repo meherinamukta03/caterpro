@@ -171,7 +171,7 @@ export async function cancelCustomerBooking(id: string, customerId: string, reas
       $set: { status: 'CANCELLED', 'cancellation.reason': reason?.trim() || 'Cancelled by customer.', 'cancellation.cancelledAt': new Date(), 'cancellation.cancelledBy': customerId },
       $push: { timeline: { status: 'CANCELLED', by: customerId, note: reason?.trim() || 'Cancelled by customer.' } },
     },
-    { new: true },
+    { returnDocument: 'after' },
   ).lean();
   if (!updated) throw new AppError('This booking can no longer be cancelled.', 409, 'BOOKING_NOT_CANCELLABLE');
   return serializeBooking(updated as unknown as BookingDoc);
