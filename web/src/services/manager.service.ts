@@ -61,8 +61,8 @@ export function getManagerApiErrorMessage(error: unknown, subject = 'your reques
 
 export interface ManagerBooking {
   id: string; bookingNumber: string; customerName: string; customerEmail: string; customerPhone: string;
-  packageName: string; eventName: string; eventType: string; eventDate: string; venue: string;
-  guestCount: number; totalMinor: number; currency: string;
+  packageName: string; eventName: string; eventType: string; eventDate: string; eventTime?: string; venue: string;
+  guestCount: number; notes?: string | null; totalMinor: number; currency: string;
   status: 'PENDING' | 'CONFIRMED' | 'PREPARATION' | 'IN_PROGRESS' | 'COMPLETED' | 'CANCELLED' | 'REJECTED';
   paymentStatus: string;
 }
@@ -136,7 +136,7 @@ export async function changeManagerBookingStatus(id: string, status: 'CONFIRMED'
   const response = await apiClient.patch<ApiSuccessEnvelope<ManagerBooking>>(`/manager/bookings/${encodeURIComponent(id)}/status`, { status });
   return response.data.data;
 }
-export async function getManagerEvents(group: 'upcoming' | 'ongoing' | 'completed') {
+export async function getManagerEvents(group: 'pending' | 'upcoming' | 'ongoing' | 'completed') {
   const response = await apiClient.get<ApiSuccessEnvelope<ManagerBooking[]>>('/manager/events', { params: { group } });
   return response.data.data;
 }
