@@ -29,7 +29,7 @@ const bookingSchema = new Schema(
       name: { type: String, required: true },
       type: {
         type: String,
-        enum: ['WEDDING', 'CORPORATE', 'BIRTHDAY', 'OTHER'],
+        enum: ['WEDDING', 'CORPORATE', 'BIRTHDAY', 'ANNIVERSARY', 'ENGAGEMENT', 'FAMILY_GATHERING', 'OTHER'],
         required: true,
       },
       date: { type: Date, required: true },

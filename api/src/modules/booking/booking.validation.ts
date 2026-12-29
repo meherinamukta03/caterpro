@@ -4,7 +4,7 @@ export const createBookingSchema = z.object({
   packageId: z.string().regex(/^[a-f\d]{24}$/i),
   event: z.object({
     name: z.string().trim().min(2).max(120),
-    type: z.enum(['WEDDING', 'CORPORATE', 'BIRTHDAY', 'OTHER']),
+    type: z.enum(['WEDDING', 'CORPORATE', 'BIRTHDAY', 'ANNIVERSARY', 'ENGAGEMENT', 'FAMILY_GATHERING', 'OTHER']),
     date: z.string().min(10).max(40),
     startTime: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/),
     endTime: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/).optional(),
