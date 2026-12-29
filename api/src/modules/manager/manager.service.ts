@@ -91,21 +91,36 @@ export async function getManagerBooking(managerId: string, bookingId: string) {
   };
 }
 
-export async function listManagerEvents(managerId: string, group: 'upcoming' | 'ongoing' | 'completed') {
+export async function listManagerEvents(managerId: string, group: 'pending' | 'upcoming' | 'ongoing' | 'completed') {
   await connectDatabase();
   const now = new Date();
   const filter: Record<string, unknown> = { assignedManagerId: managerId, deletedAt: null };
+  if (group === 'pending') filter.status = 'PENDING';
   if (group === 'upcoming') { filter.status = { $in: ['CONFIRMED', 'PREPARATION'] }; filter['event.date'] = { $gte: now }; }
   if (group === 'ongoing') filter.status = 'IN_PROGRESS';
   if (group === 'completed') filter.status = 'COMPLETED';
-  const docs = await BookingModel.find(filter).sort({ 'event.date': group === 'completed' ? -1 : 1 }).limit(100).lean();
+  const sortOrder: Record<string, 1 | -1> = group === 'pending'
+    ? { createdAt: -1 }
+    : { 'event.date': group === 'completed' ? -1 : 1 };
+  const docs = await BookingModel.find(filter).sort(sortOrder).limit(100).lean();
   return docs.map((booking) => ({
-    id: String(booking._id), bookingNumber: booking.bookingNumber,
-    customerName: booking.contact?.name ?? 'Customer', customerEmail: booking.contact?.email ?? '',
-    packageName: booking.packageSnapshot?.name ?? 'Catering package', eventDate: booking.event?.date,
-    venue: booking.event?.venue ?? '', guestCount: booking.event?.guestCount ?? 0,
-    totalMinor: booking.pricing?.totalMinor ?? 0, currency: booking.pricing?.currency ?? 'BDT',
-    status: booking.status, paymentStatus: booking.paymentStatus,
+    id: String(booking._id),
+    bookingNumber: booking.bookingNumber,
+    customerName: booking.contact?.name ?? 'Customer',
+    customerEmail: booking.contact?.email ?? '',
+    customerPhone: booking.contact?.phone ?? '',
+    packageName: booking.packageSnapshot?.name ?? 'Catering package',
+    eventName: booking.event?.name ?? '',
+    eventType: booking.event?.type ?? 'OTHER',
+    eventDate: booking.event?.date,
+    eventTime: booking.event?.startTime ?? '',
+    venue: booking.event?.venue ?? '',
+    guestCount: booking.event?.guestCount ?? 0,
+    notes: booking.event?.notes ?? null,
+    totalMinor: booking.pricing?.totalMinor ?? 0,
+    currency: booking.pricing?.currency ?? 'BDT',
+    status: booking.status,
+    paymentStatus: booking.paymentStatus,
   }));
 }
 

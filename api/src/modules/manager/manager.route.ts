@@ -52,7 +52,7 @@ managerRoutes.patch('/bookings/:id/status', validate(changeStatusSchema), asyncH
 }));
 
 managerRoutes.get('/events', asyncHandler(async (req, res) => {
-  const parsed = z.object({ group: z.enum(['upcoming', 'ongoing', 'completed']).default('upcoming') }).safeParse(req.query);
+  const parsed = z.object({ group: z.enum(['pending', 'upcoming', 'ongoing', 'completed']).default('pending') }).safeParse(req.query);
   if (!parsed.success) throw new AppError('Invalid event filter.', 400, 'VALIDATION_ERROR');
   sendSuccess(res, await listManagerEvents(req.user!.id, parsed.data.group), { message: 'Manager events loaded' });
 }));
