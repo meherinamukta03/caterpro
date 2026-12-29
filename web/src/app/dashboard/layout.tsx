@@ -1,6 +1,6 @@
 'use client';
 
-import { BarChart3, Bot, BriefcaseBusiness, CalendarDays, ClipboardList, CreditCard, Home, LayoutDashboard, LoaderCircle, LogOut, Menu, Search, UserRound, X } from 'lucide-react';
+import { BarChart3, Bot, BriefcaseBusiness, CalendarCheck, CalendarDays, CalendarPlus, ClipboardList, CreditCard, Home, LayoutDashboard, LoaderCircle, LogOut, Menu, Search, UserRound, X } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useState, type ReactNode } from 'react';
@@ -38,6 +38,8 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
   const links = role === 'CUSTOMER' ? [
     { label: 'Dashboard Overview', href: ownDashboard, icon: LayoutDashboard },
     { label: 'Explore Catering Packages', href: '/dashboard/customer/packages', icon: Search },
+    { label: 'Create Event', href: '/dashboard/customer/events/create', icon: CalendarPlus },
+    { label: 'My Events', href: '/dashboard/customer/events', icon: CalendarCheck },
     { label: 'My Bookings', href: '/dashboard/customer/bookings', icon: CalendarDays },
     { label: 'Payment History', href: '/dashboard/customer/payments', icon: CreditCard },
     ...(isAiEnabled() ? [{ label: 'CaterPro Assistant', href: '/dashboard/customer/assistant', icon: Bot }] : []),

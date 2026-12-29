@@ -54,9 +54,18 @@ export async function getCustomerBooking(id: string) {
   return response.data.data;
 }
 
+export type BookingEventType =
+  | 'WEDDING'
+  | 'CORPORATE'
+  | 'BIRTHDAY'
+  | 'ANNIVERSARY'
+  | 'ENGAGEMENT'
+  | 'FAMILY_GATHERING'
+  | 'OTHER';
+
 export interface CreateCustomerBooking {
   packageId: string;
-  event: { name: string; type: 'WEDDING' | 'CORPORATE' | 'BIRTHDAY' | 'OTHER'; date: string; startTime: string; endTime?: string; venue: string; guestCount: number; notes?: string };
+  event: { name: string; type: BookingEventType; date: string; startTime: string; endTime?: string; venue: string; guestCount: number; notes?: string };
   contact: { name: string; email: string; phone: string };
 }
 

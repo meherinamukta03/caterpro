@@ -9,7 +9,7 @@ import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 
 import { ROLE_DASHBOARD_HOME, ROLES, type Role } from '@/constants/roles';
-import { getAuthReturnUrls, signIn, useSession } from '@/lib/auth-client';
+import { authClient, getAuthReturnUrls, signIn, useSession } from '@/lib/auth-client';
 import { AuthDivider, GoogleAuthButton } from '@/components/auth/GoogleAuthButton';
 
 const schema = z.object({
@@ -52,13 +52,30 @@ function LoginForm() {
   async function submit(values: Values) {
     setBusy(true); setFormError('');
     try {
-      const result = await signIn.email({ ...values, callbackURL: params.get('callbackUrl') ?? '/' });
+      const requestedCallback = params.get('callbackUrl');
+      const result = await signIn.email({
+        ...values,
+        callbackURL: requestedCallback && requestedCallback !== '/' ? requestedCallback : '/auth/callback',
+      });
       if (result.error) {
         setFormError(result.error.message || 'Email or password was not accepted.');
         setBusy(false); return;
       }
-      const role = roleOf((result.data?.user as { role?: unknown } | undefined)?.role) ?? 'CUSTOMER';
-      router.replace(ROLE_DASHBOARD_HOME[role]);
+      let resolvedRole = roleOf((result.data?.user as { role?: unknown } | undefined)?.role);
+      if (!resolvedRole) {
+        const session = await authClient.getSession();
+        resolvedRole = roleOf((session.data?.user as { role?: unknown } | undefined)?.role);
+      }
+      const targetRole = resolvedRole ?? 'CUSTOMER';
+      const destination =
+        requestedCallback &&
+        requestedCallback.startsWith('/') &&
+        requestedCallback !== '/' &&
+        requestedCallback !== '/login' &&
+        requestedCallback !== '/register'
+          ? requestedCallback
+          : ROLE_DASHBOARD_HOME[targetRole];
+      router.replace(destination);
       router.refresh();
     } catch {
       setFormError('Unable to reach Feastify. Check your connection and try again.');
